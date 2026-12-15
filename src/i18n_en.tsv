@@ -362,3 +362,4 @@ powercfg 가 실패했습니다	powercfg failed
 알리지 않음	Never notify
 UAC 꺼짐	UAC off
 관리자 권한이 필요합니다	Administrator rights are required
+시작 유형은 되돌렸지만 서비스를 시작하지 못했습니다 (다시 시작하면 자동으로 켜짐)	The start type was restored, but the service could not be started (it starts automatically after a restart)

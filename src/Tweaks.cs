@@ -476,8 +476,24 @@ namespace GOptiNow
                 return Kit.Run("sc.exe", "config \"" + n + "\" start= " + mode, out _, 20000) == 0 ? null : ex.Message;
             }
         }
-        public static void Stop(string n) { try { using (var s = new ServiceController(n)) if (s.Status != ServiceControllerStatus.Stopped && s.CanStop) { s.Stop(); s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(20)); } } catch (Exception ex) { Kit.Log("서비스 멈춤 실패 " + n + ": " + ex.Message); } }
-        public static void Run(string n) { try { using (var s = new ServiceController(n)) if (s.Status != ServiceControllerStatus.Running) { s.Start(); s.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(20)); } } catch (Exception ex) { Kit.Log("서비스 시작 실패 " + n + ": " + ex.Message); } }
+        public static void Stop(string n) { try { using (var s = new ServiceController(n)) if (s.Status != ServiceControllerStatus.Stopped && s.CanStop) { s.Stop(); s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(60)); } } catch (Exception ex) { Kit.Log("서비스 멈춤 실패 " + n + ": " + ex.Message); } }
+        /// <summary>서비스 시작 (멈추는 중이면 다 멈출 때까지 기다린 뒤). null = 성공</summary>
+        public static string Run(string n)
+        {
+            try
+            {
+                using (var s = new ServiceController(n))
+                {
+                    if (s.Status == ServiceControllerStatus.StopPending) s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(60));
+                    s.Refresh();
+                    if (s.Status == ServiceControllerStatus.Running) return null;
+                    if (s.Status != ServiceControllerStatus.StartPending) s.Start();
+                    s.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(60));
+                    return null;
+                }
+            }
+            catch (Exception ex) { Kit.Log("서비스 시작 실패 " + n + ": " + ex.GetBaseException().Message); return ex.GetBaseException().Message; }
+        }
 
         public static Tweak Tweak(string id, string[] names, string title, string desc, bool rec, bool unsure, Risk risk, string note = null) => new Tweak
         {
@@ -494,8 +510,10 @@ namespace GOptiNow
             Undo = () =>
             {
                 var d = MiniJson.Obj(Tweaks.Backup[id]);
-                foreach (var kv in d) { var e = SetStart(kv.Key, (int)(double)kv.Value); if (e != null) return kv.Key + ": " + e; if ((int)(double)kv.Value == 2) Run(kv.Key); }
-                Tweaks.Backup.Remove(id); Tweaks.SaveBackup(); return null;
+                var warn = new List<string>();
+                foreach (var kv in d) { var e = SetStart(kv.Key, (int)(double)kv.Value); if (e != null) return kv.Key + ": " + e; if ((int)(double)kv.Value == 2 && Run(kv.Key) is string re) warn.Add(kv.Key + ": " + re); }
+                Tweaks.Backup.Remove(id); Tweaks.SaveBackup();
+                return warn.Count == 0 ? null : I18n.T("시작 유형은 되돌렸지만 서비스를 시작하지 못했습니다 (다시 시작하면 자동으로 켜짐)") + " — " + string.Join("; ", warn);
             },
         };
     }

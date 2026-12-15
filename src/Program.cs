@@ -288,7 +288,7 @@ namespace GOptiNow
     {
         public static int Run(List<string> a)
         {
-            bool all = Cli.Flag(a, "--all");
+            bool all = Cli.Flag(a, "--all"); string only = Cli.Opt(a, "--only");
             int pass = 0, fail = 0, skip = 0;
             void P(bool ok, string what) { Cli.Out((ok ? "PASS " : "FAIL ") + what); if (ok) pass++; else fail++; }
             void S(string what) { Cli.Out("SKIP " + what); skip++; }
@@ -299,7 +299,7 @@ namespace GOptiNow
             try
             {
                 Cli.Out(I18n.F("관리자: {0}", Kit.IsAdmin ? "O" : "X"));
-                foreach (var t in Tweaks.All)
+                foreach (var t in Tweaks.All.Where(x => only == null || only.Split(',').Contains(x.Id, StringComparer.OrdinalIgnoreCase)))
                 {
                     string tag = t.Id + " (" + I18n.T(t.Name) + ")";
                     if (t.Info) { P(t.NowText != "", tag + " 정보 읽기: " + t.NowText); continue; }
