@@ -1,0 +1,364 @@
+# GOptiNow 영어 표 (한국어<TAB>English)
+한눈에	Overview
+프로세스	Processes
+메모리 제한	Memory limits
+열기	Open
+끝내기	Exit
+프로세스 보기	Show processes
+메모리 경고	Memory alert
+켜짐	On
+꺼짐	Off
+대기 메모리 비우기	Clear standby memory
+자세히	Details
+사용 중	In use
+수정됨	Modified
+대기 (캐시)	Standby (cache)
+여유	Free
+사용 가능	Available
+이름	Name
+이름으로 찾기	Search by name
+작업 집합 비우기	Trim working sets
+{0}: {1}개 프로세스의 작업 집합을 비웠습니다.	{0}: trimmed the working set of {1} processes.
+파일 위치 열기	Open file location
+{0} ({1}개 프로세스)를 끝냅니다. 저장하지 않은 내용은 사라집니다.	End {0} ({1} processes)? Unsaved work will be lost.
+실행 파일	Executable
+삭제	Delete
+사용량	Usage
+정리	Cleanup
+쓰지 않는 메모리를 비워 사용 가능 메모리를 늘립니다	Free memory nobody is using to increase available memory
+가볍게	Light
+모두 정리	Clean everything
+가볍게: 우선순위가 낮은 대기 메모리만 · 대기 메모리 비우기: 캐시해 둔 파일 데이터 전부 · 모두 정리: 작업 집합 · 수정된 메모리 · 대기 메모리 · 같은 페이지 합치기 (앱이 잠깐 느려질 수 있음)	Light: low-priority standby memory only · Clear standby: all cached file data · Clean everything: working sets, modified memory, standby memory and page combining (apps may be briefly slower)
+정리 중…	Cleaning…
+정리하지 못했습니다 (권한 확인)	Couldn't clean (check permissions)
+{0} 확보 · {1}	Freed {0} · {1}
+자동 정리 프리셋	Auto-cleanup preset
+커밋	Commit
+캐시	Cache
+압축됨	Compressed
+커널 (페이징 · 비페이징)	Kernel (paged · non-paged)
+스레드 · 핸들	Threads · handles
+{0}% 사용 중 · 사용 가능 {1}	{0}% in use · {1} available
+새 규칙	New rule
+작업 집합 상한 (부드럽게)	Working set cap (soft)
+커밋 하드 상한 (엄격)	Hard commit cap (strict)
+메모리 우선순위 낮춤	Lower memory priority
+추가	Add
+방식	Mode
+상한 (MB)	Cap (MB)
+넘는 부분은 디스크 · 대기 목록으로 밀려납니다. 앱은 계속 동작하지만 느려질 수 있습니다.	Anything above the cap is pushed to disk / standby. The app keeps running but may slow down.
+넘으면 그 앱의 메모리 할당이 실패합니다. 앱이 오류를 내거나 꺼질 수 있으니 조심해서 쓰세요.	Above the cap the app's allocations fail. It may show errors or crash — use with care.
+메모리가 모자랄 때 이 앱의 메모리부터 밀려납니다. 상한은 쓰지 않습니다.	When memory runs low this app's memory is pushed out first. No cap is used.
+실행 파일 이름을 적으세요 (예: chrome.exe).	Enter an executable name (e.g. chrome.exe).
+규칙	Rules
+커밋 하드 상한 {0} MB	Hard commit cap {0} MB
+작업 집합 상한 {0} MB	Working set cap {0} MB
+규칙은 다음에 프로세스가 실행될 때도 적용됩니다. 이미 걸린 하드 상한은 그 프로세스가 끝날 때까지 유지됩니다.	Rules also apply the next time a process starts. A hard cap already applied stays until that process exits.
+알림 영역	Notification area
+메모리 경고 — 사용률이 기준을 넘거나 커밋이 한도에 가까우면 알림	Memory alert: notify when usage passes the threshold or commit nears its limit
+기준	Threshold
+수정된 메모리 쓰기	Write modified memory
+파일 캐시 줄이기	Shrink file cache
+낮은 우선순위 대기 메모리 비우기	Clear low-priority standby
+같은 페이지 합치기	Combine identical pages
+끔	Off
+최적	Optimal
+효율	Efficient
+극한	Extreme
+자동으로 아무것도 하지 않습니다.	Does nothing automatically.
+사용 가능 메모리가 15% 아래로 떨어지면 우선순위가 낮은 대기 메모리만 비웁니다. 성능 손해가 거의 없어 대부분에게 알맞습니다.	When available memory drops below 15%, clears only low-priority standby memory. Almost no performance cost — right for most people.
+사용 가능 메모리가 25% 아래면 대기 메모리를 비우고, 뒤에서 쉬고 있는 앱의 작업 집합을 줄입니다 (10분에 한 번까지).	Below 25% available, clears standby memory and trims idle background apps (at most every 10 minutes).
+3분마다 모든 작업 집합 · 수정된 메모리 · 대기 메모리를 비우고 같은 페이지를 합치며, 뒤에 있는 앱의 메모리 우선순위를 낮춥니다. 메모리는 가장 많이 확보되지만 앱이 다시 불러오느라 잠깐씩 느려질 수 있습니다.	Every 3 minutes clears all working sets, modified and standby memory, combines pages and lowers background apps' memory priority. Frees the most memory, but apps may stutter while they reload.
+가장 많이 쓰는 앱: {0} ({1})	Top app: {0} ({1})
+커밋이 한도의 {0}% 입니다 — 곧 '메모리 부족' 오류가 날 수 있습니다.	Commit is at {0}% of its limit; 'out of memory' errors may follow soon.
+메모리 {0}% 사용 중 ({1} / {2})	Memory {0}% in use ({1} / {2})
+알 수 없는 명령: {0}	Unknown command: {0}
+메모리를 많이 쓰는 앱	Top memory users
+찾지 못했습니다: {0}	Not found: {0}
+기준은 50 ~ 99 (%) 사이로 주세요.	Give a threshold between 50 and 99 (%).
+기준({0}%) 아래입니다 — 지금 {1}%	Below the threshold ({0}%): now {1}%
+메모리 경고: {0} (기준 {1}%)	Memory alert: {0} (threshold {1}%)
+규칙이 없습니다.	No rules.
+상한(MB)을 16 이상으로 주세요.	Give a cap of at least 16 MB.
+규칙 추가: {0}	Rule added: {0}
+규칙 삭제: {0}	Rule removed: {0}
+규칙이 없습니다: {0}	No rule for {0}
+높음	High
+보통 초과	Above normal
+보통	Normal
+보통 미만	Below normal
+낮음	Low
+실시간	Realtime
+모든 코어 ({0})	All cores ({0})
+우선순위 {0}	Priority {0}
+코어 {0}	Cores {0}
+게임 중 고성능 전원	High-performance power while playing
+시작할 때 대기 메모리 비우기	Clear standby memory at launch
+Windows 에 저장(IFEO)	Saved in Windows (IFEO)
+바꾸는 것 없음	Changes nothing
+일반	General
+보안 · UAC	Security · UAC
+게임 프로필	Game profiles
+관리자 권한이 없어 시스템 · 보안 설정과 메모리 정리가 꺼져 있습니다.	Without administrator rights, system and security settings and memory cleanup are disabled.
+메모리 지금 정리	Clean memory now
+알림 영역에서 게임 프로필 · 자동 정리 · 경고를 계속합니다. 끝내려면 아이콘을 오른쪽 클릭하세요.	Game profiles, auto cleanup and alerts keep running in the notification area. Right-click the icon to quit.
+게임에 중요한 Windows 설정 · 메모리 · 프로세스를 한 곳에서 보고 바꾸고 되돌립니다.	See, change and revert the Windows settings, memory and processes that matter for games — in one place.
+최적화	Optimization
+권장 {0}개 중 {1}개 적용됨 · 백업 {2}개	{1} of {0} recommended applied · {2} backed up
+권장 {0}/{1} · 선택 · 효과 논란 항목 {2}개 중 {3}개 켜짐	Recommended {0}/{1} · optional and disputed: {3} of {2} on
+권장 설정 모두 적용	Apply all recommended
+전부 되돌리기	Revert everything
+권장 = 효과가 확인됐고 위험이 낮은 항목입니다. '효과 논란' · '위험 높음' 항목은 포함하지 않고, 각 영역 페이지에서 직접 고를 수 있습니다. 바꾸기 전 값은 모두 백업되어 언제든 되돌릴 수 있습니다.	Recommended = proven effect and low risk. 'Disputed' and 'high risk' items are never included — pick them yourself on each area page. Every original value is backed up so you can revert at any time.
+이 PC	This PC
+전원 관리 옵션	Power plan
+게임 모드	Game Mode
+꺼짐 또는 기본값	Off or default
+GPU 예약 (HAGS)	GPU scheduling (HAGS)
+메모리 무결성	Memory integrity
+실행 중	Running
+논리 프로세서 {0}개	{0} logical processors
+ · 배터리 있음	 · has a battery
+아직 프로필이 없습니다. 게임을 등록하면 실행할 때마다 우선순위 · 코어 · 전원 · 메모리를 자동으로 맞춥니다.	No profiles yet. Register a game and its priority, cores, power and memory are set automatically every time it starts.
+등록	Registered
+지금 실행 중	Running now
+없음	None
+프로필 관리	Manage profiles
+{0} 확보	{0} freed
+{0} / {1} 사용 중 ({2}%)	{0} / {1} in use ({2}%)
+ (다시 시작 필요)	 (restart needed)
+다음 {0}개 항목을 적용합니다. 바꾸기 전 값은 백업됩니다.	Apply these {0} items? The original values are backed up.
+적용 중	Applying
+{0}개 실패: {1}	{0} failed: {1}
+적용했습니다. 일부 항목은 다시 시작해야 반영됩니다.	Applied. Some items take effect after a restart.
+적용했습니다.	Applied.
+백업해 둔 {0}개 항목을 모두 원래 값으로 되돌립니다.	Restore all {0} backed-up items to their original values?
+되돌리는 중	Reverting
+{0}개 되돌림 · 실패: {1}	{0} reverted · failed: {1}
+{0}개 항목을 원래 값으로 되돌렸습니다.	Restored {0} items to their original values.
+내 계정에만 적용되는 설정입니다 (관리자 권한 필요 없음).	Settings for your account only (no administrator rights needed).
+PC 전체에 적용되는 설정입니다 (관리자). 전원 · 타이머 · 네트워크 · 서비스 · 멀티미디어 스케줄러.	PC-wide settings (administrator): power, timers, network, services and the multimedia scheduler.
+보안과 맞바꾸는 설정입니다 (관리자). 효과와 위험을 읽고 고르세요.	Settings that trade away security (administrator). Read the effect and the risk before choosing.
+이 영역 권장 적용	Apply recommended here
+이 영역 되돌리기	Revert this area
+이 영역에서 백업해 둔 {0}개 항목을 원래 값으로 되돌립니다.	Restore the {0} backed-up items in this area to their original values?
+되돌리기	Revert
+권장 · 바꿀 수 있음 {0}개 · 백업 {1}개	{0} recommended to apply · {1} backed up
+권장	Recommended
+선택	Optional
+효과 논란 — 표시만 하고 기본은 꺼 둡니다	Disputed — shown only, off by default
+다시 시작 필요	Restart needed
+로그아웃 후 반영	Takes effect after sign-out
+주의: 	Caution: 
+이 PC 에는 해당하지 않습니다.	Does not apply to this PC.
+관리자 권한 필요	Administrator rights needed
+바꾸면	If changed
+위험도	Risk
+ · 효과 논란	 · disputed
+ · 권장	 · recommended
+바꾸기	Change
+이미 이 값입니다 (GOptiNow 가 바꾼 것이 아니라 되돌릴 백업 없음)	Already set (not changed by GOptiNow, so there is no backup to revert)
+Windows 설정 열기	Open Windows settings
+위험도가 높은 항목입니다. 그래도 바꿀까요? (원래 값은 백업됩니다)	This is a high-risk item. Change it anyway? (The original value is backed up.)
+효과가 확실하지 않은 항목입니다. 직접 비교해 볼 때만 쓰세요. 바꿀까요? (원래 값은 백업됩니다)	The effect of this item is uncertain — only use it to compare for yourself. Change it? (The original value is backed up.)
+{0} — 다시 시작하면 반영됩니다.	{0} — takes effect after a restart.
+{0} — 로그아웃 후 다시 로그인하면 반영됩니다.	{0} — takes effect after you sign out and back in.
+{0} — 적용했습니다.	{0} — applied.
+{0} — 원래 값으로 되돌렸습니다.	{0} — restored to the original value.
+CPU 우선순위	CPU priority
+코어 (선호도)	Cores (affinity)
+개수 · PID	Count · PID
+CPU 우선순위 · 쓸 코어 · 메모리. 오른쪽 클릭으로 바꾸거나 게임 프로필을 만듭니다 (바꾼 값은 그 프로세스가 끝나면 사라짐).	CPU priority, cores and memory. Right-click to change them or create a game profile (changes last until the process exits).
+창이 있는 앱만	Apps with windows only
+있음	Yes
+{0}개 표시 · 전체 프로세스 {1}개 · 논리 프로세서 {2}개	{0} shown · {1} processes · {2} logical processors
+{0}: {1}개 프로세스를 '{2}' 로 바꿨습니다.	{0}: set {1} processes to '{2}'.
+ (일부는 권한이 없어 못 바꿈)	 (some could not be changed: access denied)
+코어 고르기 (선호도)…	Choose cores (affinity)…
+{0}: {1}개 프로세스 → {2}	{0}: {1} processes → {2}
+게임 프로필 만들기…	Create game profile…
+메모리 제한 규칙 만들기…	Create memory limit rule…
+{0} — 쓸 CPU 코어	{0} — CPU cores to use
+고른 논리 프로세서에서만 실행됩니다. CPU 0 은 Windows 인터럽트를 많이 처리해, 빼면 게임이 조금 매끄러워지기도 합니다.	Runs only on the chosen logical processors. CPU 0 handles many Windows interrupts, so leaving it out sometimes makes games a little smoother.
+모두	All
+CPU 0 빼기	Skip CPU 0
+코어를 하나 이상 고르세요.	Choose at least one core.
+등록한 게임이 실행되면 GOptiNow 가 자동으로 우선순위 · 코어 · 전원 · 메모리를 맞추고, 게임이 끝나면 전원 관리 옵션을 되돌립니다.	When a registered game starts, GOptiNow sets its priority, cores, power and memory automatically, and restores the power plan when the game ends.
+새 프로필	New profile
+그대로	Keep
+직접 고르기…	Choose…
+게임 중에는 고성능 전원 관리 옵션 (끝나면 원래대로)	High-performance power plan while playing (restored afterwards)
+게임이 시작될 때 대기 메모리 비우기	Clear standby memory when the game starts
+Windows 에 우선순위 저장 (IFEO — GOptiNow 가 꺼져 있어도 적용)	Save the priority in Windows (IFEO — works even when GOptiNow is closed)
+코어	Cores
+'높음' 보다 위(실시간)는 시스템을 멈추게 할 수 있어 고를 수 없습니다. 안티치트가 있는 게임은 실행 중인 게임을 건드리지 않는 IFEO 방식이 더 안전합니다.	Anything above 'High' (Realtime) can freeze the system, so it is not offered. For games with anti-cheat, the IFEO option is safer because it never touches the running game.
+실행 파일 이름을 적으세요 (예: game.exe). 프로세스 페이지에서 오른쪽 클릭 → '게임 프로필 만들기' 로도 만들 수 있습니다.	Enter the executable name (e.g. game.exe). You can also right-click on the Processes page → 'Create game profile'.
+IFEO 저장 실패: {0}	Saving IFEO failed: {0}
+프로필	Profiles
+아직 프로필이 없습니다.	No profiles yet.
+  · 실행 중	  · running
+프로필은 GOptiNow 가 켜져 있을 때 적용됩니다 (창을 닫으면 알림 영역에서 계속). 이미 실행 중인 게임에도 바로 적용됩니다.	Profiles apply while GOptiNow is running (it keeps running in the notification area when you close the window). Games that are already running get them immediately.
+지금 메모리를 어디에 쓰고 있는지, 그리고 정리 · 자동 정리 프리셋 · 경고.	Where your memory is going right now, plus cleanup, auto-cleanup presets and alerts.
+GOptiNow 가 켜져 있는 동안 (창을 닫아도 알림 영역에서 계속)	While GOptiNow is running (continues in the notification area after closing the window)
+앱마다 메모리 상한이나 우선순위를 정합니다. GOptiNow 가 켜져 있는 동안 새로 실행되는 프로세스에도 자동으로 적용됩니다.	Set a memory cap or priority per app. While GOptiNow is running, rules also apply to newly started processes.
+아직 규칙이 없습니다. 프로세스 페이지에서 오른쪽 클릭 → '메모리 제한 규칙 만들기' 로도 만들 수 있습니다.	No rules yet. You can also right-click on the Processes page → 'Create memory limit rule'.
+게임 프로필 · 자동 정리 프리셋 · 제한 규칙 · 메모리 경고는 GOptiNow 가 켜져 있을 때만 동작합니다	Game profiles, auto-cleanup presets, limit rules and memory alerts only work while GOptiNow is running
+창을 닫으면 알림 영역에서 계속 실행 (프로필 · 프리셋 · 규칙 · 경고가 있을 때)	Keep running in the notification area when the window is closed (if profiles, presets, rules or alerts are on)
+GOptiNow 는 Windows 시작 시 자동으로 실행되지 않습니다. 게임할 때 켜 두거나, 게임 프로필의 IFEO 저장을 쓰세요.	GOptiNow does not start with Windows. Keep it open while gaming, or use the IFEO option in game profiles.
+백업	Backup
+바꾸기 전 원래 값 {0}개 항목	Original values of {0} items
+백업 파일 위치 열기	Open backup file location
+GOptiNow 를 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다.	Before uninstalling GOptiNow, use 'Revert everything' to put Windows back to its original settings.
+게임 최적화 · 메모리 관리	Game optimization and memory management
+사용법: goptinow <명령> [옵션] [--json] [-q] [-y]	Usage: goptinow <command> [options] [--json] [-q] [-y]
+최적화 · 메모리 · 게임 프로필 요약	Summary of optimization, memory and game profiles
+최적화 항목: 지금 값 · 권장 값 · 위험도 · 상태	Optimization items: current value, recommended value, risk, state
+적용 (원래 값 백업). --recommended: 권장 항목만 (효과 논란 · 위험 높음 제외)	Apply (original values are backed up). --recommended: recommended items only (no disputed or high-risk items)
+백업해 둔 원래 값으로 되돌리기	Revert to the backed-up original values
+메모리 사용량 · 구성	Memory usage and composition
+메모리 정리 (관리자)	Clean memory (administrator)
+CPU 우선순위 바꾸기	Change CPU priority
+쓸 CPU 코어(선호도) 바꾸기	Change which CPU cores to use (affinity)
+게임 프로필 (GOptiNow 가 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장)	Game profiles (applied automatically while GOptiNow runs; --ifeo saves to Windows)
+메모리 제한 규칙	Memory limit rules
+이 PC 에서 바꾸고 되돌리기 시험 (원래 값으로 복원 확인)	Change-and-revert test on this PC (checks the original values come back)
+권장 설정	Recommended settings
+{0}개 중 {1}개 적용됨	{1} of {0} applied
+{0}개 항목 (되돌리기 가능)	{0} items (can be reverted)
+(시스템 · 보안 항목은 관리자 터미널에서 확인 · 적용할 수 있습니다)	(System and security items can be checked and applied from an administrator terminal)
+해당 없음	N/A
+관리자 필요	Needs admin
+적용됨 (백업 있음)	Applied (backed up)
+이미 권장 값	Already recommended
+바꿀 수 있음	Can change
+효과 논란	Disputed
+항목	Item
+위험	Risk
+구분	Kind
+상태	State
+없는 항목: {0}	No such item: {0}
+권장 항목이 모두 적용되어 있습니다.	All recommended items are already applied.
+적용할 항목 id 를 주세요 (goptinow list).	Give the item ids to apply (goptinow list).
+효과 논란 · 위험 높음 항목이 있습니다. 계속할까요?	This includes disputed or high-risk items. Continue?
+일부 항목은 다시 시작해야 반영됩니다.	Some items take effect after a restart.
+{0}개 되돌림	{0} reverted
+되돌릴 항목 id 나 --all 을 주세요.	Give the item ids to revert, or --all.
+개수	Count
+사용법: goptinow priority <이름|PID> <high|abovenormal|normal|belownormal|idle>	Usage: goptinow priority <name|PID> <high|abovenormal|normal|belownormal|idle>
+{0}개 중 {1}개 바꿈	Changed {1} of {0}
+사용법: goptinow affinity <이름|PID> <all|no0|0-7,10|0xFF>	Usage: goptinow affinity <name|PID> <all|no0|0-7,10|0xFF>
+{0}개 중 {1}개 바꿈 → {2}	Changed {1} of {0} → {2}
+프로필이 없습니다.	No profiles.
+내용	Settings
+우선순위 값이 잘못되었습니다: {0}	Invalid priority: {0}
+프로필 저장: {0} — {1}	Profile saved: {0} — {1}
+프로필 삭제: {0}	Profile removed: {0}
+프로필이 없습니다: {0}	No such profile: {0}
+(없음)	(none)
+게임 모드 켜기	Turn on Game Mode
+게임을 하는 동안 Windows 업데이트 설치 · 드라이버 설치 · 일부 백그라운드 작업을 미루고 게임에 CPU 를 먼저 줍니다.	While you play, Windows postpones update and driver installs and some background work, and gives the game the CPU first.
+백그라운드 게임 녹화(Game DVR) 끄기	Turn off background game recording (Game DVR)
+Xbox Game Bar 가 게임 화면을 뒤에서 계속 녹화해 두는 기능을 꺼 프레임 손실을 막습니다. ReNow 같은 다른 녹화 프로그램과는 상관없습니다.	Stops Xbox Game Bar from constantly recording gameplay in the background, which costs frames. Other recorders such as ReNow are not affected.
+창 모드 게임 최적화 (Windows 11)	Optimizations for windowed games (Windows 11)
+창 · 테두리 없는 창 모드로 실행한 DirectX 10/11 게임도 전체 화면처럼 '플립' 방식으로 그려 지연을 줄이고 VRR · 자동 HDR 을 쓸 수 있게 합니다.	DirectX 10/11 games in windowed or borderless mode use the flip presentation model like full screen, lowering latency and enabling VRR and Auto HDR.
+마우스 가속 끄기	Turn off mouse acceleration
+'포인터 정확도 향상' 을 꺼서 손 움직임과 커서 이동을 1:1 로 맞춥니다 (에임이 일정해짐).	Turns off 'Enhance pointer precision' so cursor movement matches your hand 1:1 (consistent aim).
+고정 키 · 토글 키 · 필터 키 단축키 끄기	Turn off Sticky, Toggle and Filter Keys shortcuts
+게임 중 Shift 를 다섯 번 누르거나 Num Lock 을 오래 눌러도 접근성 창이 튀어나와 게임이 최소화되지 않게 합니다.	Pressing Shift five times or holding Num Lock in a game no longer pops up an accessibility dialog that minimizes the game.
+Game Bar 단축키 · 컨트롤러 버튼 끄기	Turn off the Game Bar shortcut and controller button
+Win + G 나 컨트롤러의 Xbox 버튼으로 Game Bar 가 뜨지 않게 합니다. 게임 모드는 그대로 동작합니다.	Win + G and the controller's Xbox button no longer open Game Bar. Game Mode keeps working.
+창 애니메이션 끄기	Turn off window animations
+창을 열고 닫거나 최소화할 때의 애니메이션을 끕니다. 조금 더 빠르게 느껴지지만 게임 프레임에는 거의 영향이 없습니다.	Turns off the open, close and minimize animations. Feels a little snappier but barely affects game frame rates.
+투명 효과 끄기	Turn off transparency effects
+작업 표시줄 · 시작 메뉴 · 창의 반투명 효과를 꺼서 GPU 를 아주 조금 덜 씁니다.	Turns off translucency in the taskbar, Start menu and windows, saving a tiny bit of GPU.
+알림 배너 끄기 (방해 금지)	Turn off notification banners (do not disturb)
+모든 앱의 알림 배너가 화면에 뜨지 않습니다 (알림 센터에는 남음). Windows 11 은 전체 화면 게임 중 자동으로 방해 금지가 켜지므로 대부분 필요 없습니다.	No app shows notification banners (they stay in the notification center). Windows 11 turns on do-not-disturb automatically during full-screen games, so most people don't need this.
+백그라운드 앱 끄기	Turn off background apps
+Store 앱(메일 · 날씨 · Xbox 등)이 뒤에서 실행되지 않게 합니다. 그 앱들의 알림 · 동기화가 멈춥니다.	Store apps (Mail, Weather, Xbox…) stop running in the background. Their notifications and sync stop too.
+전체 화면 최적화 끄기 (모든 게임)	Turn off full-screen optimizations (all games)
+Windows 가 전체 화면 게임을 창 모드처럼 다루는 '전체 화면 최적화' 를 모든 게임에서 끕니다.	Turns off 'full-screen optimizations', which make Windows treat full-screen games like windowed ones, for every game.
+Windows 10 초기에는 입력 지연이 준다는 보고가 있었지만, Windows 11 에서는 켜 두는 편이 대체로 낫고 끄면 Alt+Tab · 오버레이 · HDR 에 문제가 생길 수 있습니다. 게임마다 다르니 직접 비교해 보고 정하세요.	Early Windows 10 reports said this lowers input lag, but on Windows 11 leaving it on is usually better, and turning it off can break Alt+Tab, overlays and HDR. It varies per game, so compare for yourself.
+하드웨어 가속 GPU 예약 (HAGS)	Hardware-accelerated GPU scheduling (HAGS)
+GPU 가 직접 그리기 작업 순서를 관리해 CPU 부담과 지연을 줄입니다. DLSS 프레임 생성에 필요합니다 (지원 GPU · 최신 드라이버).	The GPU schedules its own work, lowering CPU load and latency. Required for DLSS Frame Generation (supported GPU and recent driver).
+고성능 전원 관리 옵션	High performance power plan
+고성능	High performance
+CPU 가 절전 상태로 덜 내려가 반응이 빨라집니다.	The CPU drops into power-saving states less often, so it responds faster.
+이 PC 는 배터리가 있어 권장에서 뺐습니다 (배터리가 빨리 닳고 뜨거워짐).	This PC has a battery, so it is not recommended here (drains faster and runs hotter).
+최고 성능 전원 관리 옵션	Ultimate Performance power plan
+최고 성능	Ultimate Performance
+고성능보다 한 단계 더 — 장치 절전까지 줄여 지연을 최소화합니다. 데스크톱용이며 전력을 더 씁니다.	One step beyond High performance — also reduces device power saving to minimize latency. Meant for desktops; uses more power.
+USB 선택적 절전 끄기 (전원 연결 시)	Turn off USB selective suspend (plugged in)
+마우스 · 키보드 · 헤드셋이 잠깐 끊기거나 늦게 깨어나는 문제를 막습니다.	Prevents mice, keyboards and headsets from briefly dropping out or waking up late.
+사용 안 함	Disabled
+백그라운드 몫 줄이기 (SystemResponsiveness)	Smaller background share (SystemResponsiveness)
+멀티미디어 스케줄러(MMCSS)가 백그라운드 작업에 남겨 두는 CPU 몫을 20% 에서 10% 로 줄입니다 (10 미만은 Windows 가 20 으로 처리).	Lowers the CPU share the multimedia scheduler (MMCSS) reserves for background work from 20% to 10% (Windows treats values under 10 as 20).
+게임 작업 우선순위 (MMCSS Games)	Game task priority (MMCSS Games)
+MMCSS 에 'Games' 로 등록하는 게임의 CPU · GPU · 디스크 우선순위를 높입니다. 등록하지 않는 게임에는 영향이 없습니다.	Raises CPU, GPU and disk priority for games that register with MMCSS as 'Games'. Games that don't register are unaffected.
+HPET 강제 사용 해제 (useplatformclock)	Stop forcing HPET (useplatformclock)
+누군가 부팅 설정에 useplatformclock 을 켜 두었다면 지우고 Windows 기본 타이머(TSC)로 돌려 지연을 줄입니다. 설정이 없으면 이미 권장 상태입니다.	If useplatformclock was turned on in the boot settings, removes it so Windows uses its default timer (TSC) again, lowering latency. If it isn't set, this is already the recommended state.
+업데이트 P2P 업로드 끄기	Turn off update P2P uploads
+배달 최적화가 다른 PC 에 Windows 업데이트를 올려 주느라 업로드 대역폭을 쓰지 않게 합니다.	Stops Delivery Optimization from using your upload bandwidth to share Windows updates with other PCs.
+진단 데이터 전송 서비스 끄기 (DiagTrack)	Turn off the diagnostic data service (DiagTrack)
+Microsoft 로 사용 기록을 보내는 서비스를 멈춥니다. 디스크 · 네트워크 사용이 조금 줄고 Windows 기능에는 영향이 없습니다.	Stops the service that sends usage data to Microsoft. Slightly less disk and network use; Windows features are unaffected.
+Windows Search 색인 끄기	Turn off Windows Search indexing
+파일 색인을 멈춰 디스크 · CPU 사용을 줄입니다. 시작 메뉴 · 탐색기의 파일 검색이 느려지고 Outlook 검색이 안 될 수 있습니다.	Stops file indexing to reduce disk and CPU use. File search in Start and Explorer gets slower and Outlook search may stop working.
+SysMain(Superfetch) 끄기	Turn off SysMain (Superfetch)
+자주 쓰는 앱을 미리 메모리에 올려 두는 서비스를 멈춥니다.	Stops the service that preloads frequently used apps into memory.
+SSD 에선 효과가 작고 HDD 에선 오히려 앱 시작이 느려질 수 있습니다. 디스크 사용률이 계속 100% 일 때만 시험해 보세요.	On SSDs the effect is small, and on HDDs apps may start slower. Only try it if disk usage stays at 100%.
+코어 파킹 끄기 (전원 연결 시)	Turn off core parking (plugged in)
+쉬는 CPU 코어를 재우지 않고 모두 깨어 있게 합니다.	Keeps every CPU core awake instead of parking idle ones.
+100% (모든 코어)	100% (all cores)
+최신 Windows 와 CPU(Intel 12세대 이후 · AMD X3D 등)는 코어 파킹으로 게임을 알맞은 코어에 보내므로, 끄면 오히려 느려질 수 있습니다.	Recent Windows and CPUs (Intel 12th gen and later, AMD X3D…) use core parking to steer games to the right cores, so turning it off can make things slower.
+최소 프로세서 상태 100% (전원 연결 시)	Minimum processor state 100% (plugged in)
+CPU 클럭이 쉬는 동안에도 내려가지 않게 합니다.	Keeps the CPU clock from dropping even when idle.
+최신 CPU 는 클럭을 매우 빨리 올리므로 체감 차이가 작고, 쉴 때도 전력 · 발열 · 팬 소음이 늘어납니다.	Modern CPUs ramp up clocks very quickly, so the difference is small, while idle power, heat and fan noise go up.
+네트워크 조절 끄기 (NetworkThrottlingIndex)	Turn off network throttling (NetworkThrottlingIndex)
+멀티미디어를 재생하는 동안 네트워크 패킷 처리량을 제한하는 기능을 끕니다.	Turns off the limit on network packet processing while multimedia is playing.
+게임 지연에 효과가 있다는 측정 근거가 약하고, 고속 네트워크에서 오히려 처리량이 떨어졌다는 보고도 있습니다.	There is little measured evidence it helps game latency, and some report lower throughput on fast networks.
+Nagle 알고리즘 끄기 (TcpAckFrequency · TCPNoDelay)	Turn off Nagle's algorithm (TcpAckFrequency · TCPNoDelay)
+연결된 모든 네트워크 어댑터에서 작은 TCP 패킷을 모아 보내지 않고 바로 보냅니다.	On every connected network adapter, small TCP packets are sent immediately instead of being batched.
+TCP 를 쓰는 일부 오래된 게임(MMO 등)에서만 효과가 있습니다. 요즘 게임은 대부분 UDP 를 쓰거나 스스로 Nagle 을 끕니다.	Only helps some older TCP games (MMOs and the like). Most modern games use UDP or turn off Nagle themselves.
+어댑터 {0}개 · 꺼진 값 {1}/{2}	{0} adapters · {1}/{2} values set
+전경 앱 우선 (Win32PrioritySeparation)	Foreground boost (Win32PrioritySeparation)
+앞에 있는 창(게임)의 스레드에 더 짧고 잦은 실행 시간을 줍니다. Windows 기본값은 2 입니다.	Gives the foreground window (the game) shorter, more frequent time slices. The Windows default is 2.
+인터넷에 많이 퍼진 설정이지만 체감 효과가 측정으로 확인되지 않았습니다.	A widely shared tweak, but no measurable benefit has been confirmed.
+전원 조절(Power Throttling) 끄기	Turn off Power Throttling
+백그라운드 앱을 저전력 · 효율 코어로 보내는 Windows 기능을 끕니다.	Turns off the Windows feature that moves background apps to low-power and efficiency cores.
+게임은 앞에 있어서 원래 영향을 받지 않습니다. 끄면 백그라운드 앱도 전력을 많이 써서 노트북 배터리 · 발열이 늘어납니다.	Games run in the foreground, so they are not affected anyway. Turning it off lets background apps draw more power, increasing laptop battery drain and heat.
+동적 틱 끄기 (disabledynamictick)	Turn off dynamic tick (disabledynamictick)
+쉬는 동안 타이머 인터럽트를 줄이는 기능을 끄고 항상 일정한 간격으로 둡니다.	Stops Windows from reducing timer interrupts while idle and keeps them at a fixed interval.
+효과 측정이 엇갈리고 전력 소비가 늘어납니다. 마이크로 끊김이 있을 때만 시험해 보세요.	Measurements are mixed and power use goes up. Only try it if you have micro-stutter.
+다중 평면 오버레이(MPO) 끄기	Turn off multiplane overlay (MPO)
+DWM 의 다중 평면 오버레이를 끕니다. 일부 NVIDIA · AMD 환경의 화면 깜박임 · 검은 화면 · 끊김을 고칠 때 쓰는 설정입니다.	Turns off the DWM multiplane overlay. Used to fix flicker, black screens and stutter on some NVIDIA and AMD setups.
+문제가 없으면 켜 두는 편이 GPU 를 덜 쓰고 효율적입니다. 증상이 있을 때만 쓰세요.	If you have no problems, leaving it on uses less GPU and is more efficient. Only use it when you see symptoms.
+UAC 알림 수준	UAC notification level
+앱이 관리자 권한을 요청할 때 어떻게 묻는지입니다. 게임 성능에는 영향이 없고, 끄는 것은 권장하지 않습니다.	How Windows asks when an app requests administrator rights. It does not affect game performance; turning it off is not recommended.
+앱이 바꿀 때만 알림 (기본)	Notify only when apps make changes (default)
+UAC 창에서 화면 어둡게 하지 않기	Don't dim the screen for UAC prompts
+UAC 확인 창이 보안 데스크톱으로 바뀌지 않아 전체 화면 게임이 최소화되거나 튕기지 않습니다. 대신 다른 프로그램이 확인 창을 흉내 내기 쉬워집니다.	UAC prompts no longer switch to the secure desktop, so full-screen games aren't minimized or kicked out. In exchange, other programs can imitate the prompt more easily.
+메모리 무결성(HVCI) 끄기	Turn off memory integrity (HVCI)
+코어 격리의 메모리 무결성을 끕니다. 일부 게임에서 프레임이 몇 % 오를 수 있습니다.	Turns off Core isolation's memory integrity. Some games gain a few percent in frame rate.
+커널 드라이버 공격에 대한 보호가 꺼집니다. 일부 안티치트 · 회사 정책은 켜져 있어야 합니다. 끄고 다시 시작한 뒤 차이가 없으면 다시 켜 두세요.	Protection against kernel driver attacks is turned off. Some anti-cheats and company policies require it. If you see no difference after restarting, turn it back on.
+지금 꺼짐	currently off
+가상화 기반 보안(VBS) 끄기	Turn off virtualization-based security (VBS)
+메모리 무결성 · Credential Guard 가 올라가는 가상화 기반 보안을 끕니다.	Turns off virtualization-based security, which memory integrity and Credential Guard run on.
+UEFI 잠금으로 켜진 경우 레지스트리로는 꺼지지 않습니다. Hyper-V · WSL2 · Windows 샌드박스를 쓰면 VBS 가 계속 켜질 수 있습니다. 보안이 크게 낮아집니다.	If it was enabled with a UEFI lock, the registry can't turn it off. Hyper-V, WSL2 and Windows Sandbox can keep VBS on. Security is lowered significantly.
+정보 항목이라 바꿀 수 없습니다	This is an information item and can't be changed
+이 PC 에서는 쓸 수 없습니다	Not available on this PC
+백업이 없어 되돌릴 수 없습니다	No backup, so it can't be reverted
+전원 관리 옵션을 읽지 못했습니다	Couldn't read the power plan
+이 PC 는 이 전원 관리 옵션을 쓸 수 없습니다 (모던 스탠바이 기기)	This PC can't use this power plan (Modern Standby device)
+원래 전원 관리 옵션({0})으로 돌리지 못했습니다	Couldn't switch back to the original power plan ({0})
+사용	Enabled
+이 설정을 읽지 못했습니다	Couldn't read this setting
+powercfg 가 실패했습니다	powercfg failed
+설정 없음 (Windows 기본)	Not set (Windows default)
+부팅 설정을 읽지 못했습니다	Couldn't read the boot settings
+자동	Automatic
+수동	Manual
+사용 안 함 · 멈춤	Disabled · stopped
+ (실행 중)	 (running)
+항상 알림	Always notify
+앱이 바꿀 때만 알림 (화면 어둡게 안 함)	Notify only when apps make changes (don't dim)
+알리지 않음	Never notify
+UAC 꺼짐	UAC off
+관리자 권한이 필요합니다	Administrator rights are required
