@@ -27,6 +27,7 @@ namespace GOptiNow
             if (Kit.ElevateIfNeeded(args)) return 0;
             if (!Kit.SingleInstance()) return 0;
             try { Labs.ResumeLeftovers(); } catch { }
+            try { Labs.EppOff(); } catch { }   // 지난번에 게임 중 갑자기 꺼졌으면 EPP 를 원래대로
             Monitor.Start();
             Kit.RunGui(() => new MainForm());
             Game.Shutdown();
@@ -86,10 +87,10 @@ namespace GOptiNow
                 ("profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] [--calm] [--gpu] [--fso-off] [--path <전체 경로>] | remove <exe>", "게임 프로필 (GOptiNow 가 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장, --calm 게임 중 뒤에 있는 앱 낮추기, --gpu · --fso-off Windows 그래픽 설정)"),
                 ("sessions [--n 20] [--clear]", "게임 기록 (언제 · 얼마나 · 최대 메모리)"),
                 ("export <파일> | import <파일>", "게임 프로필 · 메모리 제한 규칙 · 프리셋 · 경고 설정 내보내기 · 가져오기 (가져오기는 합치기)"),
-                ("lab list | on <id> | off <id>", "실험실 (불안정할 수 있음): timer · suspend · autogame · islc"),
+                ("lab list | on <id> | off <id> | revert", "실험실 (불안정할 수 있음): timer · suspend · autogame · islc · ecoqos · epp⚠ · globaltimer⚠ · tdr⚠ (⚠ = 시스템 설정 변경, revert = 모두 되돌리기)"),
                 ("limit list | add <exe> <MB> [--hard|--low] | remove <exe>", "메모리 제한 규칙"),
                 ("alert status|on|off|<80-95>|check", "메모리 경고"),
-                ("selftest [--all]", "이 PC 에서 바꾸고 되돌리기 시험 (원래 값으로 복원 확인)") })
+                ("selftest [--all | --labs]", "이 PC 에서 바꾸고 되돌리기 시험 (원래 값으로 복원 확인, --labs = 실험실 2차만 · 시스템 값은 바꾸지 않음)") })
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
 
@@ -289,13 +290,22 @@ namespace GOptiNow
             {
                 string id = a[1].ToLowerInvariant();
                 if (Array.IndexOf(Labs.Ids, id) < 0) { Cli.Err(I18n.F("없는 실험 기능: {0}", id)); return 2; }
-                if (sub == "on" && Labs.Risky(id) && !Cli.Yes && !Cli.Confirm(I18n.T(Labs.Desc(id)) + "  " + I18n.T("켤까요?"))) return 4;
-                Labs.Set(id, sub == "on");
-                Cli.Out(I18n.T(Labs.Name(id)) + ": " + I18n.T(sub == "on" ? "켜짐" : "꺼짐"));
+                if (sub == "on" && Labs.SysTouch(id)) { Cli.Out(Labs.Warning(id).Replace("\n\n", "\n")); if (!Cli.Yes && !Cli.Confirm(I18n.T("이해했고 켭니다?"))) return 4; }
+                else if (sub == "on" && Labs.Risky(id) && !Cli.Yes && !Cli.Confirm(I18n.T(Labs.Desc(id)) + "  " + I18n.T("켤까요?"))) return 4;
+                var err = Labs.Set(id, sub == "on");
+                if (err != null) { Cli.Err(I18n.T(Labs.Name(id)) + ": " + err); return 3; }
+                Cli.Out(I18n.T(Labs.Name(id)) + ": " + I18n.T(sub == "on" ? "켜짐" : "꺼짐") + (Labs.SysReg(id) != null ? "  (" + I18n.T("다시 시작해야 적용") + ")" : ""));
                 return 0;
             }
+            if (sub == "revert")
+            {
+                var errs = Labs.RevertAll();
+                foreach (var e in errs) Cli.Err(e);
+                Cli.Out(I18n.T(errs.Count == 0 ? "실험 기능을 모두 끄고 원래대로 되돌렸습니다. 레지스트리 값은 Windows 를 다시 시작하면 적용됩니다." : "일부를 되돌리지 못했습니다."));
+                return errs.Count == 0 ? 0 : 3;
+            }
             if (sub != "list") { Help(); return 2; }
-            if (Cli.Json) { Cli.JsonOut(Labs.Ids.Select(id => new Dictionary<string, object> { ["id"] = id, ["on"] = Labs.On(id) }).ToList()); return 0; }
+            if (Cli.Json) { Cli.JsonOut(Labs.Ids.Select(id => new Dictionary<string, object> { ["id"] = id, ["on"] = Labs.On(id), ["system"] = Labs.SysTouch(id), ["available"] = Labs.Available(id) }).ToList()); return 0; }
             Cli.Out(I18n.T("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요."));
             Cli.Table(new[] { "id", I18n.T("이름"), I18n.T("상태") }, Labs.Ids.Select(id => (IList<string>)new[] { id, I18n.T(Labs.Name(id)), I18n.T(Labs.On(id) ? "켜짐" : "꺼짐") }));
             return 0;
@@ -359,10 +369,16 @@ namespace GOptiNow
 
         public static int Run(List<string> a)
         {
-            bool all = Cli.Flag(a, "--all"); string only = Cli.Opt(a, "--only");
+            bool all = Cli.Flag(a, "--all"), labsOnly = Cli.Flag(a, "--labs"); string only = Cli.Opt(a, "--only");
             int pass = 0, fail = 0, skip = 0;
             void P(bool ok, string what) { Cli.Out((ok ? "PASS " : "FAIL ") + what); if (ok) pass++; else fail++; }
             void S(string what) { Cli.Out("SKIP " + what); skip++; }
+            if (labsOnly)   // 실험실 2차만 (이 PC 의 시스템 값은 바꾸지 않음)
+            {
+                Labs.SelfTest(P, S);
+                Cli.Out(I18n.F("PASS {0} · FAIL {1} · SKIP {2}", pass, fail, skip));
+                return fail == 0 ? 0 : 1;
+            }
 
             Game.NoSave = true; Sessions.NoSave = true;   // 시험 중에는 프로필 · 게임 기록 파일을 쓰지 않음
             var real = Tweaks.Backup.Keys.ToList();   // 사용자가 적용해 둔 항목
@@ -459,6 +475,7 @@ namespace GOptiNow
                 // 1.1: 대기 메모리 관리 판단 · 전체 화면 판단
                 P(Labs.IslcShould(new MemStatus { Standby = 2L << 30, Free = 512L << 20 }) && !Labs.IslcShould(new MemStatus { Standby = 2L << 30, Free = 2L << 30 }) && !Labs.IslcShould(new MemStatus { Standby = -1, Free = -1 }), "실험실 · 게임 중 대기 메모리 관리 판단");
                 P(!Labs.IsFullscreen(IntPtr.Zero), "실험실 · 전체 화면 판단 (창 없음 → 아님)");
+                Labs.SelfTest(P, S);   // 1.2: 실험실 2차
 
                 var s = Mem.Status(); var ps = Procs.Snapshot();
                 P(s.Total > 0 && s.Available > 0 && ps.Count > 10, I18n.F("메모리 읽기: {0} / {1}, 프로세스 {2}개", Kit.Size(s.InUse), Kit.Size(s.Total), ps.Count));

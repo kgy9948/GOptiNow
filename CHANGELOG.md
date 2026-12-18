@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0 — 2026-12-18
+- **실험실 2차** (모두 기본 꺼짐, 불안정할 수 있음)
+  - 🧪 게임을 효율 모드에서 빼기 (EcoQoS) — 게임 프로세스만 Windows 효율 모드(클럭 낮춤 · 효율 코어)와 '창이 가려지면 타이머 요청 무시' 에서 뺌. 시스템 설정은 바꾸지 않고, 게임이 끝나면 사라짐
+  - 🧪 ⚠ 게임 중 CPU 에너지 성능 '최고 성능' (EPP) — 게임이 실행되는 동안만 지금 전원 관리 옵션의 '프로세서 에너지 성능 기본 설정'(PERFEPP · 효율 코어용 PERFEPP1, 전원 연결 시)을 0 으로, 끝나면 원래 값으로 (갑자기 꺼졌으면 다음 실행 때 되돌림)
+  - 🧪 ⚠ 타이머 해상도 요청을 시스템 전체에 (Windows 11) — `HKLM\…\Session Manager\kernel › GlobalTimerResolutionRequests = 1`. '게임 중 타이머 해상도 0.5ms' 가 Windows 11 에서도 게임에 효과를 냄 (다시 시작 필요)
+  - 🧪 ⚠ GPU 응답 대기 2초 → 8초 — `HKLM\…\GraphicsDrivers › TdrDelay = 8`. 무거운 셰이더 컴파일 중 드라이버 재시작으로 게임이 튕기는 일을 줄임 (다시 시작 필요)
+- ⚠ 시스템 튜닝은 켤 때 **경고 창**(바꾸는 키 · 값, 생길 수 있는 문제, 되돌리는 법 → '이해했고 켭니다'), 바꾸기 전 **원래 값 백업**(없던 값 · DWORD · 문자열 · QWORD 형식까지), 끄면 **정확히 복원**. 관리자 권한이 필요하고, 보안 설정은 건드리지 않음
+- **실험실 › 모두 되돌리기** 버튼 (실험실 페이지 · 설정) · `goptinow lab revert`. 설치 프로그램의 '전부 삭제' 도 되돌릴 것이 있으면 먼저 실행
+- `selftest --labs`: 시험용 레지스트리 키(HKCU\Software\NowTest)와 시험용 프로세스로만 새 실험 기능을 시험 (이 PC 의 시스템 값은 바꾸지 않음)
+
+---
+- **Labs, round 2** (all off by default, may be unstable)
+  - 🧪 Keep games out of efficiency mode (EcoQoS) — only game processes are kept out of Windows efficiency mode (lower clocks, efficiency cores) and out of 'ignore timer requests when hidden'. No system settings change; it is gone when the game ends
+  - 🧪 ⚠ CPU energy performance 'maximum performance' while gaming (EPP) — only while a game runs, the current power plan's 'processor energy performance preference' (PERFEPP, PERFEPP1 for efficiency cores, plugged in) is set to 0 and restored afterwards (restored on the next start if GOptiNow quit unexpectedly)
+  - 🧪 ⚠ Make timer resolution requests system-wide (Windows 11) — `HKLM\…\Session Manager\kernel › GlobalTimerResolutionRequests = 1`, so '0.5 ms timer resolution while gaming' affects games on Windows 11 too (restart needed)
+  - 🧪 ⚠ GPU timeout 2 s → 8 s — `HKLM\…\GraphicsDrivers › TdrDelay = 8`, fewer game crashes from a driver reset during heavy shader compiling (restart needed)
+- ⚠ System tuning shows a **warning** when turned on (keys and values, possible problems, how to undo → 'I understand, turn it on'), **backs up the original value** (missing value, DWORD, string, QWORD — type included) and **restores it exactly** when turned off. Needs admin; security settings are never touched
+- **Labs › Revert all** button (Labs page and Settings) and `goptinow lab revert`. The installer's 'remove everything' runs it first when there is something to revert
+- `selftest --labs`: tests the new lab features only on a test registry key (HKCU\Software\NowTest) and a test process (no system values on this PC are changed)
+
 ## 1.1.0 — 2026-12-18
 - 새 기능: **게임 중 뒤에 있는 앱 우선순위 낮추기** — 프로필 게임이 실행되는 동안 '보통' 인 다른 앱을 '보통 미만' 으로, 끝나면 GOptiNow 가 낮춘 것만 원래대로 (Windows 핵심 · 디스코드 · 녹화 · 오버레이는 빼고). 새 프로필은 기본 켜짐
 - 새 기능: **게임별 Windows 그래픽 설정** — 프로필마다 '고성능 GPU 로 실행' · '전체 화면 최적화 끄기' (내 계정 레지스트리, 바꾸기 전 값 백업 · 프로필을 지우면 정확히 되돌림). 실행 파일을 '찾아보기' 로 고르거나, 게임이 한 번 실행되면 경로를 찾아 적용

@@ -556,20 +556,39 @@ namespace GOptiNow
             var wl = L.Color_(I18n.T("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요."), t.Warn, true); wl.MaximumSize = new Size(T.Dpi(900), 0);
             Full(warn, wl);
             Full(warn, Sub("실험 기능은 게임 프로필 게임(또는 자동 감지된 게임)이 실행되는 동안에만 동작하고, 게임이 끝나거나 GOptiNow 를 끝내면 원래대로 돌아갑니다."));
+            Full(warn, Sub("⚠ 표시는 Windows 시스템 설정을 바꾸는 기능입니다. 켤 때 무엇을 바꾸는지 보여 주고, 바꾸기 전 값을 저장해 두었다가 끄면 정확히 되돌립니다. 레지스트리 값은 끌 때까지 유지됩니다."));
+            Full(warn, LabsRevertButton());
             f.Controls.Add(warn);
             foreach (var id in Labs.Ids)
             {
                 var c = new TCard(Labs.Name(id));
                 Full(c, Sub(Labs.Desc(id)));
-                var on = new TCheck("켜기") { Checked = Labs.On(id) };
+                var on = new TCheck("켜기") { Checked = Labs.On(id), Enabled = Labs.Available(id) };
                 string lid = id;
                 on.CheckedChanged += (s, e) =>
                 {
                     if (on.Checked == Labs.On(lid)) return;
-                    if (on.Checked && Labs.Risky(lid) && !Dialogs.Confirm(this, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) { on.Checked = false; return; }
-                    Labs.Set(lid, on.Checked);
+                    if (on.Checked && Labs.SysTouch(lid) && !Dialogs.Confirm(this, Labs.Warning(lid), "이해했고 켭니다", "취소", true, I18n.T("⚠ 시스템 설정을 바꿉니다"))) { on.Checked = false; return; }
+                    if (on.Checked && lid == "suspend" && !Dialogs.Confirm(this, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) { on.Checked = false; return; }
+                    var err = Labs.Set(lid, on.Checked);
+                    if (err != null) { Dialogs.Error(this, err); RefreshPage(); return; }
+                    if (Labs.SysReg(lid) != null) { Banner(I18n.T(on.Checked ? "바꿨습니다. Windows 를 다시 시작하면 적용됩니다." : "원래 값으로 되돌렸습니다. Windows 를 다시 시작하면 적용됩니다."), ("닫기", () => Banner(null), false)); RefreshPage(); }
                 };
                 Full(c, on);
+                var sr = Labs.SysReg(id);
+                if (sr != null)
+                {
+                    Full(c, L.Text(sr.Path, true));
+                    Full(c, L.Text(I18n.F("지금 값: {0}", Labs.RegNow(sr)) + (Labs.HasBak(sr) ? "   ·   " + I18n.F("원래 값(백업): {0}", Labs.BakText(sr)) : "") + "   ·   " + I18n.T("다시 시작해야 적용"), true));
+                    if (!sr.Available) Full(c, L.Color_(I18n.T("이 Windows 에서는 쓸 수 없습니다."), t.Warn));
+                }
+                if (id == "epp")
+                {
+                    var st = L.Text("", true);
+                    void Upd() { st.Text = Labs.EppActive ? I18n.T("지금 게임 중이라 0(최고 성능)으로 바꿔 둔 상태 · 게임이 끝나면 원래 값으로") : I18n.T("게임이 실행되면 바꾸고, 끝나면 원래 값으로 돌립니다."); }
+                    Upd(); Full(c, st); _live += Upd;
+                }
+                if (Labs.SysTouch(id) && !Kit.IsAdmin) Full(c, L.Color_(I18n.T("관리자 권한이 필요합니다."), t.Warn));
                 if (id == "timer")
                 {
                     var now = L.Text("", true);
@@ -764,6 +783,25 @@ namespace GOptiNow
             Full(b, L.Row(exp, imp));
             Full(b, Sub("GOptiNow 를 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다. 내보내기 파일에는 게임 프로필 · 메모리 제한 규칙 · 자동 정리 프리셋 · 경고 설정이 들어갑니다 (다른 PC 로 옮길 때)."));
             f.Controls.Add(b);
+
+            var lc = new TCard("실험실", I18n.F("켜진 실험 기능 {0}개", Labs.ActiveCount));
+            Full(lc, LabsRevertButton());
+            Full(lc, Sub("모든 실험 기능을 끄고, 실험 기능이 바꾼 Windows 설정(레지스트리 · 전원 관리 옵션)을 바꾸기 전 값으로 되돌립니다. GOptiNow 를 지우기 전에 누르세요 (설치 프로그램의 '전부 삭제' 도 이것을 먼저 실행합니다)."));
+            f.Controls.Add(lc);
+        }
+
+        TButton LabsRevertButton()
+        {
+            var btn = new TButton("실험실 › 모두 되돌리기", BtnKind.Normal, "");
+            btn.Enabled = Labs.ActiveCount > 0;
+            btn.Click += (s, e) =>
+            {
+                if (!Dialogs.Confirm(this, I18n.T("모든 실험 기능을 끄고, 실험 기능이 바꾼 Windows 설정을 바꾸기 전 값으로 되돌립니다."), "모두 되돌리기", "취소")) return;
+                var errs = Labs.RevertAll();
+                RefreshPage();
+                Banner(errs.Count == 0 ? I18n.T("실험 기능을 모두 끄고 원래대로 되돌렸습니다. 레지스트리 값은 Windows 를 다시 시작하면 적용됩니다.") : I18n.F("일부를 되돌리지 못했습니다: {0}", string.Join(" / ", errs)), ("닫기", () => Banner(null), false));
+            };
+            return btn;
         }
 
         // DevShot 용 예시

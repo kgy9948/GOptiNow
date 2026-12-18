@@ -14,7 +14,8 @@
 - 게임 프로필: 게임이 실행되면 우선순위 · 코어 · 게임 중 고성능 전원(끝나면 원래대로) · 대기 메모리 비우기 자동 적용, IFEO 로 Windows 에 우선순위 저장(GOptiNow 가 꺼져 있어도)
 - 게임 중 뒤에 있는 앱 우선순위 낮추기(끝나면 원래대로) · 게임별 Windows 그래픽 설정(고성능 GPU · 전체 화면 최적화 끄기) · 프로필 고치기
 - 게임 기록(언제 · 얼마나 · 최대 메모리), 설정 내보내기 · 가져오기(프로필 · 규칙 · 프리셋 · 경고)
-- **실험실**(기본 꺼짐): 🧪 게임 중 타이머 0.5ms · 🧪 게임 중 고른 앱 일시 정지 · 🧪 전체 화면 게임 자동 감지 · 🧪 게임 중 대기 메모리 자동 관리
+- **실험실**(기본 꺼짐): 🧪 게임 중 타이머 0.5ms · 🧪 게임 중 고른 앱 일시 정지 · 🧪 전체 화면 게임 자동 감지 · 🧪 게임 중 대기 메모리 자동 관리 · 🧪 게임을 효율 모드(EcoQoS)에서 빼기
+- **실험실 시스템 튜닝**(⚠, 켤 때 경고 · 원래 값 백업 · 끄면 정확히 복원 · '실험실 › 모두 되돌리기'): 🧪 게임 중 CPU 에너지 성능 최고(EPP) · 🧪 타이머 해상도 요청을 시스템 전체에(GlobalTimerResolutionRequests) · 🧪 GPU 응답 대기 8초(TdrDelay)
 - 메모리(MemNow 기능): 사용량 구성 · 그래프, 정리 3단계, 자동 정리 프리셋(끔 · 최적 · 효율 · 극한), 제한 규칙(작업 집합 · 하드 상한 · 메모리 우선순위), 메모리 경고
 - 심플 다크 / 심플 라이트(시스템 따름), 한국어 / English, 자체 자동 업데이트
 - 설정 › 정보: 버그 리포트 · 이메일 · X(@daenamu_Labs) · 후원
@@ -33,7 +34,7 @@ goptinow limit list | add <exe> <MB> [--hard|--low] | remove <exe>
 goptinow alert status|on|off|90|check
 goptinow sessions [--n 20] [--clear]
 goptinow export <파일> | import <파일>
-goptinow lab list | on <id> | off <id>      (timer · suspend · autogame · islc)
+goptinow lab list | on <id> | off <id> | revert   (timer · suspend · autogame · islc · ecoqos · epp · globaltimer · tdr)
 goptinow selftest [--all]      바꾸고 되돌려 원래 값이 돌아오는지 이 PC 에서 시험
 공통: --json  -q  -y
 ```
@@ -54,6 +55,6 @@ goptinow selftest [--all]      바꾸고 되돌려 원래 값이 돌아오는지
 공용 코드 `src\Kit` 는 NowKit(NAMU.LABS 공용 UI · 업데이트 · CLI)에서 옵니다.
 
 ## English
-GOptiNow puts the Windows settings that matter for games in one place — General (your account), System (admin) and Security · UAC — with the current value, the recommended value, a risk level and a restart flag for each. Disputed tweaks are shown but stay off unless you choose them; "Apply all recommended" only uses proven, low-risk items. Every original value is backed up and can be reverted per item, per area or all at once. It also sets CPU priority and cores per process, applies game profiles automatically (priority, cores, high-performance power while playing, standby cleanup, optional IFEO), lowers background apps while you play, sets per-game Windows graphics options (high-performance GPU, full-screen optimizations), keeps a game history, exports and imports your settings, has a Labs page of opt-in experiments, and includes MemNow's memory tools: composition, cleanup, auto-cleanup presets, limit rules and alerts. Windows 10/11.
+GOptiNow puts the Windows settings that matter for games in one place — General (your account), System (admin) and Security · UAC — with the current value, the recommended value, a risk level and a restart flag for each. Disputed tweaks are shown but stay off unless you choose them; "Apply all recommended" only uses proven, low-risk items. Every original value is backed up and can be reverted per item, per area or all at once. It also sets CPU priority and cores per process, applies game profiles automatically (priority, cores, high-performance power while playing, standby cleanup, optional IFEO), lowers background apps while you play, sets per-game Windows graphics options (high-performance GPU, full-screen optimizations), keeps a game history, exports and imports your settings, has a Labs page of opt-in experiments (including system tuning with a warning, exact backup and 'Revert all'), and includes MemNow's memory tools: composition, cleanup, auto-cleanup presets, limit rules and alerts. Windows 10/11.
 
 MIT License · NAMU.LABS

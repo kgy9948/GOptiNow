@@ -253,18 +253,25 @@ namespace GOptiNow
     }
 
     /// <summary>실험실: 기본 꺼짐. 꺼져 있으면 아무것도 하지 않음</summary>
-    public static class Labs
+    public static partial class Labs
     {
-        public static readonly string[] Ids = { "timer", "suspend", "autogame", "islc" };
+        public static readonly string[] Ids = { "timer", "suspend", "autogame", "islc", "ecoqos", "epp", "globaltimer", "tdr" };
         public static bool On(string id) => Kit.GetBool("lab." + id, false);
-        public static void Set(string id, bool on) { Kit.Set("lab." + id, on ? (object)true : null); if (!on) { if (id == "timer") TimerOff(); if (id == "suspend") ResumeAll(); if (id == "autogame") lock (_auto) _auto.Clear(); } }
-        public static string Name(string id) => id == "timer" ? "🧪 게임 중 타이머 해상도 0.5ms" : id == "suspend" ? "🧪 게임 중 고른 앱 일시 정지" : id == "autogame" ? "🧪 전체 화면 게임 자동 감지" : "🧪 게임 중 대기 메모리 자동 관리";
-        public static string Desc(string id) => id == "timer" ? "게임이 실행되는 동안 Windows 타이머를 0.5ms 로 요청해 프레임 간격을 고르게 하려 합니다. Windows 11 에서는 효과가 적을 수 있고 전력을 더 씁니다."
+        /// <summary>켜기 · 끄기. null = 성공, 아니면 오류 (시스템 튜닝은 관리자 · 백업이 필요)</summary>
+        public static string Set(string id, bool on)
+        {
+            var sr = SysReg(id);
+            if (sr != null) return on ? RegOn(sr) : RegOff(sr);
+            if (!on && id == "epp") { var e = EppOff(); if (e != null) return e; }
+            Kit.Set("lab." + id, on ? (object)true : null);
+            if (!on) { if (id == "timer") TimerOff(); if (id == "suspend") ResumeAll(); if (id == "autogame") lock (_auto) _auto.Clear(); if (id == "ecoqos") EcoOff(); }
+            return null;
+        }
+        public static string Name(string id) => id == "timer" ? "🧪 게임 중 타이머 해상도 0.5ms" : id == "suspend" ? "🧪 게임 중 고른 앱 일시 정지" : id == "autogame" ? "🧪 전체 화면 게임 자동 감지" : id == "islc" ? "🧪 게임 중 대기 메모리 자동 관리" : Name2(id);
+        public static string Desc(string id) => !Old(id) ? Desc2(id) : id == "timer" ? "게임이 실행되는 동안 Windows 타이머를 0.5ms 로 요청해 프레임 간격을 고르게 하려 합니다. Windows 11 에서는 효과가 적을 수 있고 전력을 더 씁니다."
             : id == "suspend" ? "게임이 실행되는 동안 아래 목록의 앱을 멈춰 두었다가 게임이 끝나면 다시 움직입니다. 멈춘 앱은 응답하지 않으며, 네트워크 연결이 끊길 수 있습니다."
             : id == "autogame" ? "프로필이 없어도 앞에 있는 전체 화면 앱을 게임으로 보고 우선순위 '보통 초과' · 게임 중 고성능 전원을 적용합니다. 브라우저 · 동영상 플레이어 등은 뺍니다."
             : "게임 중 대기 메모리가 1GB 넘게 쌓이고 여유 메모리가 1GB 아래면 대기 메모리를 비웁니다 (30초에 한 번까지, 관리자). 끊김이 줄 수도, 늘 수도 있습니다.";
-        /// <summary>켤 때 한 번 더 묻는 것</summary>
-        public static bool Risky(string id) => id == "suspend";
 
         // ── 진입점 ──
         public static void Tick(bool gaming, List<PInfo> ps, HashSet<int> gamePids)
@@ -274,10 +281,12 @@ namespace GOptiNow
                 if (gaming && On("timer")) TimerOn(); else TimerOff();
                 if (gaming && On("suspend")) SuspendFor(ps, gamePids); else ResumeAll();
                 if (gaming && On("islc")) IslcTick(Monitor.Status);
+                if (gaming && On("ecoqos")) EcoFor(gamePids); else EcoOff();
+                if (gaming && On("epp")) EppOn(); else EppOff();
             }
             catch (Exception ex) { Kit.Log("실험실 오류: " + ex.Message); }
         }
-        public static void EndAll() { TimerOff(); ResumeAll(); }
+        public static void EndAll() { TimerOff(); ResumeAll(); try { EcoOff(); } catch { } try { EppOff(); } catch { } }
 
         // ── 타이머 해상도 (100ns 단위) ──
         [DllImport("ntdll.dll")] static extern int NtSetTimerResolution(uint want, bool set, out uint cur);
