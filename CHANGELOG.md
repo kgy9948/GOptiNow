@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (2026-12-18) — 업데이트 확인 · Update check
+- 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다 (3시간 이내 정보는 그대로 쓰고, 아니면 GitHub 에 물어봄).
+---
+- Update checks read the site's releases.json first, so they hit GitHub's rate limit (403) less often (data under 3 hours old is used as is, otherwise GitHub is asked).
+
 ## 1.2.0 — 2026-12-18
 - **실험실 2차** (모두 기본 꺼짐, 불안정할 수 있음)
   - 🧪 게임을 효율 모드에서 빼기 (EcoQoS) — 게임 프로세스만 Windows 효율 모드(클럭 낮춤 · 효율 코어)와 '창이 가려지면 타이머 요청 무시' 에서 뺌. 시스템 설정은 바꾸지 않고, 게임이 끝나면 사라짐
