@@ -70,8 +70,19 @@ namespace GOptiNow
         static bool _exit;
         static bool _demo;
 
+        /// <summary>--tray: 창 없이 알림 영역 아이콘만으로 시작 (Windows 로그인 때 자동 실행)</summary>
+        public static bool StartHidden;
+        static MainForm _inst;   // 지금 창 (한 번도 보인 적 없으면 Application.OpenForms 에 없음)
+        /// <summary>(개발) 화면 밖 캡처: 띄워도 다른 창의 포커스를 뺏지 않음</summary>
+        public static bool NoActivate;
+        protected override bool ShowWithoutActivation => NoActivate;
+
         public MainForm() : base(1120, 760)
         {
+            // 알림 영역에 숨어 있는 동안 창을 다시 만들면(Windows 테마가 바뀜 등) 새 창도 숨긴 채로
+            var prev = _inst;
+            if (prev != null && !prev.IsDisposed && !prev.Visible) StartHidden = true;
+            _inst = this;
             AddPage("home", "한눈에", "", BuildHome);
             AddPage("user", "일반", "", f => BuildTweaks(f, "user"));
             AddPage("system", "시스템", "", f => BuildTweaks(f, "system"));
@@ -89,6 +100,32 @@ namespace GOptiNow
             FormClosed += (s, e) => { Monitor.Updated -= OnSample; Alerts.Fired -= OnAlert; Game.Started -= OnGame; };
             if (!Kit.IsAdmin && !DevShot.On) Shown += (s, e) => Banner("관리자 권한이 없어 시스템 · 보안 설정과 메모리 정리가 꺼져 있습니다.", ("닫기", () => Banner(null), false));
             SetupTray();
+            Shown += (s, e) => { if (Setup.Pending && !DevShot.On) { Setup.Pending = false; BeginInvoke(new Action(RunSetup)); } };
+        }
+
+        /// <summary>처음 설정 마법사 (처음 실행 · 설정 › 처음 설정 다시)</summary>
+        internal void RunSetup()
+        {
+            if (IsDisposed) return;
+            bool look = Setup.Run(this);
+            if (IsDisposed) return;
+            if (look) { MarkRebuilding(); Kit.RequestRebuild(); } else RefreshPage();
+        }
+
+        internal bool TrayShown => _tray != null && _tray.Visible;
+        internal void HideTray() { if (_tray != null) _tray.Visible = false; }
+
+        protected override void SetVisibleCore(bool value)
+        {
+            if (value && StartHidden)
+            {
+                StartHidden = false;
+                if (!IsHandleCreated) CreateHandle();
+                _tray.Icon = Icon; _tray.Visible = true;
+                base.SetVisibleCore(false);
+                return;
+            }
+            base.SetVisibleCore(value);
         }
 
         // ── 알림 영역 ──
@@ -101,15 +138,24 @@ namespace GOptiNow
             m.Items.Add(I18n.T("열기"), null, (s, e) => ShowMain());
             m.Items.Add(I18n.T("메모리 지금 정리"), null, (s, e) => Task.Run(() => Mem.Clean(true, true, true, false, false, false)));
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(I18n.T("끝내기"), null, (s, e) => { _exit = true; _tray.Visible = false; Game.EndBoost(); foreach (Form f in Application.OpenForms.Cast<Form>().ToList()) f.Close(); });
+            m.Items.Add(I18n.T("끝내기"), null, (s, e) => ExitApp());
             _tray.ContextMenuStrip = m;
             _tray.DoubleClick += (s, e) => ShowMain();
         }
-        static void ShowMain() { var f = Application.OpenForms.OfType<MainForm>().FirstOrDefault(); if (f == null) return; f.Show(); f.WindowState = FormWindowState.Normal; f.Activate(); _tray.Visible = false; }
+        // --tray 로 시작해 한 번도 보인 적 없는 창은 Application.OpenForms 에 없으므로 _inst 로 찾음
+        internal static void ShowMain() { var f = _inst != null && !_inst.IsDisposed ? _inst : Application.OpenForms.OfType<MainForm>().FirstOrDefault(); if (f == null) return; f.Show(); f.WindowState = FormWindowState.Normal; f.Activate(); _tray.Visible = false; }
+        internal static void ExitApp()
+        {
+            _exit = true; _tray.Visible = false; Game.EndBoost();
+            var all = Application.OpenForms.Cast<Form>().ToList();
+            if (_inst != null && !_inst.IsDisposed && !all.Contains(_inst)) all.Add(_inst);
+            foreach (Form f in all) f.Close();
+        }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            bool busy = Game.Profiles.Count > 0 || Labs.On("autogame") || Kit.IsAdmin && (Presets.Current != "off" || Procs.Rules.Count > 0) || Alerts.On;
+            if (Rebuilding) { base.OnFormClosing(e); return; }   // 테마 · 언어 · 배율로 창을 다시 만드는 중: 숨기지도, 게임 부스트를 끝내지도 않음
+            bool busy = Game.Profiles.Count > 0 || Labs.On("autogame") || Kit.IsAdmin && (Presets.Current != "off" || Procs.Rules.Count > 0) || Alerts.On || AutoStart.On;
             if (!_exit && e.CloseReason == CloseReason.UserClosing && TrayOn && busy)
             {
                 e.Cancel = true; Hide();
@@ -225,21 +271,30 @@ namespace GOptiNow
         }
 
         // ── 여러 항목 적용 · 전부 되돌리기 ──
-        void ApplyMany(List<Tweak> items)
+        /// <summary>여러 항목 적용 (목록 확인 → 진행 창). 취소하면 false</summary>
+        internal static bool ApplyItems(IWin32Window owner, List<Tweak> items, out List<string> fails, out bool reboot)
         {
-            if (items.Count == 0) return;
+            var fl = new List<string>(); bool rb = false;
+            fails = fl; reboot = false;
+            if (items.Count == 0) return false;
             string list = string.Join("\n", items.Select(x => "· " + I18n.T(x.Name) + (x.Reboot ? I18n.T(" (다시 시작 필요)") : "")));
-            if (!Dialogs.Confirm(this, I18n.F("다음 {0}개 항목을 적용합니다. 바꾸기 전 값은 백업됩니다.", items.Count) + "\n\n" + list, "적용", "취소")) return;
-            var fails = new List<string>(); bool reboot = false;
-            Dialogs.Progress(this, I18n.T("적용 중"), async (prog, ct) =>
+            if (!Dialogs.Confirm(owner, I18n.F("다음 {0}개 항목을 적용합니다. 바꾸기 전 값은 백업됩니다.", items.Count) + "\n\n" + list, "적용", "취소")) return false;
+            Dialogs.Progress(owner, I18n.T("적용 중"), async (prog, ct) =>
             {
                 for (int i = 0; i < items.Count; i++)
                 {
                     var x = items[i]; prog(i / (double)items.Count, I18n.T(x.Name));
                     var e = await Task.Run(() => Tweaks.Apply(x));
-                    if (e != null) fails.Add(I18n.T(x.Name) + ": " + e); else reboot |= x.Reboot;
+                    if (e != null) fl.Add(I18n.T(x.Name) + ": " + e); else rb |= x.Reboot;
                 }
             }, false);
+            reboot = rb;
+            return true;
+        }
+
+        void ApplyMany(List<Tweak> items)
+        {
+            if (!ApplyItems(this, items, out var fails, out bool reboot)) return;
             RefreshPage();
             Banner(fails.Count > 0 ? I18n.F("{0}개 실패: {1}", fails.Count, string.Join(" / ", fails)) : reboot ? I18n.T("적용했습니다. 일부 항목은 다시 시작해야 반영됩니다.") : I18n.T("적용했습니다."), ("닫기", () => Banner(null), false));
         }
@@ -568,10 +623,7 @@ namespace GOptiNow
                 on.CheckedChanged += (s, e) =>
                 {
                     if (on.Checked == Labs.On(lid)) return;
-                    if (on.Checked && Labs.SysTouch(lid) && !Dialogs.Confirm(this, Labs.Warning(lid), "이해했고 켭니다", "취소", true, I18n.T("⚠ 시스템 설정을 바꿉니다"))) { on.Checked = false; return; }
-                    if (on.Checked && lid == "suspend" && !Dialogs.Confirm(this, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) { on.Checked = false; return; }
-                    var err = Labs.Set(lid, on.Checked);
-                    if (err != null) { Dialogs.Error(this, err); RefreshPage(); return; }
+                    if (!LabSwitch(this, lid, on.Checked)) { on.Checked = Labs.On(lid); return; }
                     if (Labs.SysReg(lid) != null) { Banner(I18n.T(on.Checked ? "바꿨습니다. Windows 를 다시 시작하면 적용됩니다." : "원래 값으로 되돌렸습니다. Windows 를 다시 시작하면 적용됩니다."), ("닫기", () => Banner(null), false)); RefreshPage(); }
                 };
                 Full(c, on);
@@ -746,8 +798,22 @@ namespace GOptiNow
             pc.SelectedIndexChanged += (s, e) => Alerts.Percent = opts[pc.SelectedIndex];
             Full(c, al);
             Full(c, L.Row(L.Text(I18n.T("기준"), false), pc));
-            Full(c, Sub("GOptiNow 는 Windows 시작 시 자동으로 실행되지 않습니다. 게임할 때 켜 두거나, 게임 프로필의 IFEO 저장을 쓰세요."));
+            var auto = new TCheck("Windows 에 로그인하면 GOptiNow 를 알림 영역에서 시작") { Checked = AutoStart.On, Enabled = Kit.IsAdmin || DevShot.On };
+            auto.CheckedChanged += (s, e) =>
+            {
+                if (auto.Checked == AutoStart.On) return;
+                var err = AutoStart.Set(auto.Checked);
+                if (err != null) { Dialogs.Error(this, I18n.T("Windows 로그인 때 자동 실행을 바꾸지 못했습니다.") + "\n\n" + err); auto.Checked = AutoStart.On; }
+            };
+            Full(c, auto);
+            Full(c, Sub("자동 실행은 작업 스케줄러의 'GOptiNow' 작업으로 관리자 권한 요청 창 없이 켜지고, 창 없이 알림 영역에서 시작합니다. 끄면 작업을 지웁니다 (GOptiNow 를 지울 때도 지워짐)."));
             f.Controls.Add(c);
+
+            var fr = new TCard("처음 설정", "모양 · 시작 · 게임 · 메모리 · 실험실을 차례로 고르는 안내");
+            var again = new TButton("처음 설정 다시", BtnKind.Normal, ""); again.Click += (s, e) => RunSetup();
+            Full(fr, again);
+            Full(fr, Sub("처음 켰을 때 나온 설정 안내를 다시 엽니다. 보이는 값은 지금 설정이라 그대로 넘기면 아무것도 바뀌지 않습니다."));
+            f.Controls.Add(fr);
 
             var b = new TCard("백업 · 옮기기", I18n.F("바꾸기 전 원래 값 {0}개 항목", Tweaks.All.Count(x => x.HasBackup)));
             var open = new TButton("백업 파일 위치 열기", BtnKind.Normal, ""); open.Click += (s, e) => { if (System.IO.File.Exists(Tweaks.BackupFile)) Kit.Reveal(Tweaks.BackupFile); else Kit.Open(Kit.DataDir); };
@@ -790,6 +856,16 @@ namespace GOptiNow
             f.Controls.Add(lc);
         }
 
+        /// <summary>실험 기능 켜기 · 끄기 (시스템 설정을 바꾸는 것은 경고 창, 앱 일시 정지는 확인). 취소 · 실패면 false</summary>
+        internal static bool LabSwitch(IWin32Window owner, string lid, bool on)
+        {
+            if (on && Labs.SysTouch(lid) && !Dialogs.Confirm(owner, Labs.Warning(lid), "이해했고 켭니다", "취소", true, I18n.T("⚠ 시스템 설정을 바꿉니다"))) return false;
+            if (on && lid == "suspend" && !Dialogs.Confirm(owner, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) return false;
+            var err = Labs.Set(lid, on);
+            if (err != null) { Dialogs.Error(owner, err); return false; }
+            return true;
+        }
+
         TButton LabsRevertButton()
         {
             var btn = new TButton("실험실 › 모두 되돌리기", BtnKind.Normal, "");
@@ -802,6 +878,12 @@ namespace GOptiNow
                 Banner(errs.Count == 0 ? I18n.T("실험 기능을 모두 끄고 원래대로 되돌렸습니다. 레지스트리 값은 Windows 를 다시 시작하면 적용됩니다.") : I18n.F("일부를 되돌리지 못했습니다: {0}", string.Join(" / ", errs)), ("닫기", () => Banner(null), false));
             };
             return btn;
+        }
+
+        public override IEnumerable<KeyValuePair<string, Action>> DevDialogs(string page)
+        {
+            foreach (var d in base.DevDialogs(page)) yield return d;
+            if (page == "settings") yield return new KeyValuePair<string, Action>("setup", () => Setup.Run(this));
         }
 
         // DevShot 용 예시

@@ -22,10 +22,14 @@ namespace GOptiNow
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { MainForm.Demo(); return new MainForm(); }); return 0; }
+            if (args.Length >= 2 && args[0] == "--shot-setup") { Setup.Shots(args); return 0; }   // (개발) 처음 설정 · 설정 페이지를 화면 밖에서 캡처
+            if (args.Length >= 2 && args[0] == "--test-setup") return Setup.Test(args);             // (개발) 처음 설정 시험 — 포터블 사본에서만
             if (args.Length > 0 && !args[0].StartsWith("--")) return CliMain(args);
             if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliMain(new[] { "help" });
             if (Kit.ElevateIfNeeded(args)) return 0;
             if (!Kit.SingleInstance()) return 0;
+            try { Setup.Init(); } catch (Exception ex) { Kit.Log("처음 설정 판단 실패: " + ex.Message); }
+            MainForm.StartHidden = args.Contains("--tray");
             try { Labs.ResumeLeftovers(); } catch { }
             try { Labs.EppOff(); } catch { }   // 지난번에 게임 중 갑자기 꺼졌으면 EPP 를 원래대로
             Monitor.Start();

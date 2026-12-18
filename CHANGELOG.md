@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 (2026-12-18) — 처음 설정 · Initial setup
+- 새 기능: **처음 설정** — 처음 켤 때 한 번 뜨는 5단계 안내: ① 모양(테마 자동 · 심플 라이트 · 심플 다크, 언어 자동 · 한국어 · English) → ② 시작(Windows 로그인 때 알림 영역에서 시작 · 창을 닫으면 알림 영역에서 계속 · 업데이트 자동 확인 · 자동 설치) → ③ 게임 · 메모리(첫 게임 프로필 · 자동 정리 프리셋 · 메모리 경고 · 권장 최적화 한 번에 적용) → ④ 실험실(켜고 끄는 즉시, ⚠ 시스템 설정은 원래의 경고 창을 거침) → ⑤ 끝(이번에 바꾼 것 요약)
+  - 모든 단계 '건너뛰기', '나중에 하기' · Esc 로 바로 닫기. 보이는 값이 지금 설정이라 그대로 넘기면 아무것도 바뀌지 않음 (권장 최적화는 기본 꺼짐, 고르면 목록을 한 번 더 보여 줌)
+  - 열리는 순간 '본 것' 으로 저장 (중간에 닫아도 다시 안 뜸). 이전 버전에서 업데이트한 경우에는 뜨지 않음
+  - 설정 › 처음 설정 › **'처음 설정 다시'** 로 언제든 다시 열기
+  - 키보드: Tab · Space · Enter(다음) · Esc(닫기) · Alt+← / Alt+→
+- 새 기능: **Windows 로그인 때 알림 영역에서 시작** (설정 › 알림 영역, 기본 꺼짐) — 작업 스케줄러 'GOptiNow' 작업(가장 높은 권한)이라 로그인마다 권한 요청 창이 뜨지 않고, 창 없이 알림 영역 아이콘만 둠 (`--tray`). 끄면 작업을 지우고, GOptiNow 를 지울 때도 지워짐
+- 고침: 알림 영역에서 실행 중일 때 테마 · 언어를 바꾸면 창을 다시 만들면서 옛 창이 알림 영역으로 숨으려 하던 문제, 알림 영역에 숨어 있는 동안 Windows 테마가 바뀌면 창이 저절로 뜨던 문제
+
+---
+- New: **Initial setup** — a 5-step guide shown once on first start: ① Appearance (theme auto · simple light · simple dark, language auto · Korean · English) → ② Start (start in the notification area at Windows sign-in, keep running in the notification area when closed, automatic update check and install) → ③ Games · Memory (first game profile, auto-cleanup preset, memory alert, apply the recommended optimizations at once) → ④ Labs (applied as you toggle; ⚠ system tuning still goes through its usual warning) → ⑤ Done (summary of what changed)
+  - Every step can be skipped; 'Later' or Esc closes it right away. It shows your current settings, so moving on without changes changes nothing (recommended optimizations are off by default and show the list once more if chosen)
+  - Marked as seen as soon as it opens (closing it midway doesn't bring it back). Not shown after updating from an earlier version
+  - Re-open it any time from Settings › Initial setup › **'Run initial setup again'**
+  - Keyboard: Tab · Space · Enter (next) · Esc (close) · Alt+← / Alt+→
+- New: **Start in the notification area at Windows sign-in** (Settings › Notification area, off by default) — a 'GOptiNow' Task Scheduler task (highest privileges), so there is no permission prompt at sign-in and only the notification area icon appears (`--tray`). Turning it off deletes the task, and uninstalling GOptiNow deletes it too
+- Fixed: changing the theme or language while running in the notification area made the old window try to hide in the notification area while being rebuilt, and a window hidden in the notification area popped up by itself when the Windows theme changed
+
 ## 1.2.1 (2026-12-18) — 업데이트 확인 · Update check
 - 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다 (3시간 이내 정보는 그대로 쓰고, 아니면 GitHub 에 물어봄).
 ---
