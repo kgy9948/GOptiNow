@@ -82,6 +82,7 @@ namespace GOptiNow
             AddPage("limits", "메모리 제한", "", BuildLimits);
             ExtraSettings = BuildMore;
             AddSettingsPage();
+            AddPage("labs", "실험실", "", BuildLabs);
             Monitor.Updated += OnSample;
             Alerts.Fired += OnAlert;
             Game.Started += OnGame;
@@ -108,7 +109,7 @@ namespace GOptiNow
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            bool busy = Game.Profiles.Count > 0 || Kit.IsAdmin && (Presets.Current != "off" || Procs.Rules.Count > 0) || Alerts.On;
+            bool busy = Game.Profiles.Count > 0 || Labs.On("autogame") || Kit.IsAdmin && (Presets.Current != "off" || Procs.Rules.Count > 0) || Alerts.On;
             if (!_exit && e.CloseReason == CloseReason.UserClosing && TrayOn && busy)
             {
                 e.Cancel = true; Hide();
@@ -187,6 +188,8 @@ namespace GOptiNow
             if (Game.Profiles.Count > 0)
             {
                 Row(gm, "등록", L.Text(string.Join(", ", Game.Profiles.Select(p => p.Exe))));
+                var wk = Sessions.Recent.Where(x => x.Start > DateTime.Now.AddDays(-7)).ToList();
+                if (wk.Count > 0) Row(gm, "최근 7일", L.Text(I18n.F("{0}번 · {1}", wk.Count, Sessions.Dur(TimeSpan.FromTicks(wk.Sum(x => x.Length.Ticks))))));
                 Row(gm, "지금 실행 중", L.Color_(Game.Running.Count > 0 ? string.Join(", ", Game.Running) : I18n.T("없음"), Game.Running.Count > 0 ? t.Good : t.SubText, Game.Running.Count > 0));
             }
             var go = new TButton("프로필 관리", BtnKind.Normal, ""); go.Click += (s, e) => ShowPage("profiles");
@@ -462,34 +465,55 @@ namespace GOptiNow
 
         // ═══════════ 게임 프로필 ═══════════
         static string _newExe;
+        static Profile _edit;
         void BuildProfiles(FlowLayoutPanel f)
         {
             var t = T.Cur;
-            Header(f, "게임 프로필", "등록한 게임이 실행되면 GOptiNow 가 자동으로 우선순위 · 코어 · 전원 · 메모리를 맞추고, 게임이 끝나면 전원 관리 옵션을 되돌립니다.");
-            var add = new TCard("새 프로필");
-            var exe = new TInput(T.Dpi(260)); exe.Box.Text = _newExe ?? "";
-            var prio = new TCombo(T.Dpi(200), new object[] { I18n.T("그대로") }.Concat(Cpu.Names.Take(4).Select(n => (object)I18n.T(n))).ToArray()); prio.SelectedIndex = 1;
-            var aff = new TCombo(T.Dpi(260), I18n.T("그대로"), I18n.T("CPU 0 빼기"), I18n.T("직접 고르기…")); aff.SelectedIndex = 0;
-            long custom = 0;
-            aff.SelectedIndexChanged += (s, e) => { if (aff.SelectedIndex == 2) { custom = PickCores(Cpu.AllMask, exe.Box.Text.Trim() == "" ? "game.exe" : exe.Box.Text.Trim()); if (custom == 0) aff.SelectedIndex = 0; } };
-            var power = new TCheck("게임 중에는 고성능 전원 관리 옵션 (끝나면 원래대로)") { Checked = true };
-            var clean = new TCheck("게임이 시작될 때 대기 메모리 비우기") { Checked = true };
-            var ifeo = new TCheck("Windows 에 우선순위 저장 (IFEO — GOptiNow 가 꺼져 있어도 적용)") { Checked = false };
-            var ok = new TButton("저장", BtnKind.Primary, "");
-            Row(add, "실행 파일", exe);
+            Header(f, "게임 프로필", "등록한 게임이 실행되면 GOptiNow 가 자동으로 우선순위 · 코어 · 전원 · 메모리 · 뒤에 있는 앱을 맞추고, 게임이 끝나면 원래대로 되돌립니다.");
+            var ed = _edit; _edit = null;
+            var add = new TCard(ed != null ? "프로필 고치기" : "새 프로필");
+            var exe = new TInput(T.Dpi(260)); exe.Box.Text = ed?.Exe ?? _newExe ?? "";
+            string path = ed?.Path;
+            var browse = new TButton("찾아보기…", BtnKind.Normal, "");
+            var pathL = L.Text(path ?? "", true, 620); pathL.Visible = path != null;
+            browse.Click += (s, e) =>
+            {
+                using (var d = new OpenFileDialog { Filter = I18n.T("실행 파일") + " (*.exe)|*.exe", Title = I18n.T("게임 실행 파일 고르기") })
+                    if (d.ShowDialog(this) == DialogResult.OK) { path = d.FileName; exe.Box.Text = System.IO.Path.GetFileName(path); pathL.Text = path; pathL.Visible = true; }
+            };
+            exe.Box.TextChanged += (s, e) => { if (path != null && !string.Equals(System.IO.Path.GetFileName(path), exe.Box.Text.Trim(), StringComparison.OrdinalIgnoreCase)) { path = null; pathL.Text = ""; pathL.Visible = false; } };
+            var prio = new TCombo(T.Dpi(200), new object[] { I18n.T("그대로") }.Concat(Cpu.Names.Take(4).Select(n => (object)I18n.T(n))).ToArray());
+            prio.SelectedIndex = ed == null ? 1 : ed.Prio == "" ? 0 : Math.Max(0, Array.IndexOf(Cpu.Ids, ed.Prio)) + 1;
+            var aff = new TCombo(T.Dpi(260), I18n.T("그대로"), I18n.T("CPU 0 빼기"), I18n.T("직접 고르기…"));
+            long custom = ed != null && ed.Affinity != 0 && ed.Affinity != (Cpu.AllMask & ~1L) ? ed.Affinity : 0;
+            aff.SelectedIndex = ed == null || ed.Affinity == 0 ? 0 : custom == 0 ? 1 : 2;
+            aff.SelectedIndexChanged += (s, e) => { if (aff.SelectedIndex == 2) { custom = PickCores(custom != 0 ? custom : Cpu.AllMask, exe.Box.Text.Trim() == "" ? "game.exe" : exe.Box.Text.Trim()); if (custom == 0) aff.SelectedIndex = 0; } };
+            var power = new TCheck("게임 중에는 고성능 전원 관리 옵션 (끝나면 원래대로)") { Checked = ed?.Power ?? true };
+            var clean = new TCheck("게임이 시작될 때 대기 메모리 비우기") { Checked = ed?.Clean ?? true };
+            var calm = new TCheck("게임 중 뒤에 있는 앱 우선순위 낮추기 (끝나면 원래대로)") { Checked = ed?.Calm ?? true };
+            var gpu = new TCheck("고성능 GPU 로 실행 (Windows 그래픽 설정)") { Checked = ed?.Gpu ?? false };
+            var fso = new TCheck("전체 화면 최적화 끄기 (이 게임만)") { Checked = ed?.NoFso ?? false };
+            var ifeo = new TCheck("Windows 에 우선순위 저장 (IFEO — GOptiNow 가 꺼져 있어도 적용)") { Checked = ed?.Ifeo ?? false };
+            var ok = new TButton(ed != null ? "고친 내용 저장" : "저장", BtnKind.Primary, "");
+            Row(add, "실행 파일", L.Row(exe, browse));
+            Full(add, pathL);
             Row(add, "CPU 우선순위", prio);
             Row(add, "코어", aff);
-            Full(add, power); Full(add, clean); Full(add, ifeo);
+            Full(add, power); Full(add, clean); Full(add, calm); Full(add, gpu); Full(add, fso); Full(add, ifeo);
             Full(add, Sub("'높음' 보다 위(실시간)는 시스템을 멈추게 할 수 있어 고를 수 없습니다. 안티치트가 있는 게임은 실행 중인 게임을 건드리지 않는 IFEO 방식이 더 안전합니다."));
-            Full(add, ok);
+            Full(add, Sub("뒤에 있는 앱: 게임 중 '보통' 인 다른 앱을 '보통 미만' 으로 낮춥니다 (Windows 핵심 · 디스코드 · 녹화 · 오버레이는 빼고). 그래픽 설정은 다음에 게임을 실행할 때부터 적용되며, 경로를 모르면 게임이 한 번 실행될 때 찾습니다."));
+            var btns = new List<Control> { ok };
+            if (ed != null) { var cancel = new TButton("취소", BtnKind.Normal, ""); cancel.Click += (s, e) => RefreshPage(); btns.Add(cancel); }
+            Full(add, L.Row(btns.ToArray()));
             ok.Click += (s, e) =>
             {
                 string x = exe.Box.Text.Trim();
                 if (x == "") { Dialogs.Info(this, "실행 파일 이름을 적으세요 (예: game.exe). 프로세스 페이지에서 오른쪽 클릭 → '게임 프로필 만들기' 로도 만들 수 있습니다."); return; }
-                var p = new Profile { Exe = x, Prio = prio.SelectedIndex == 0 ? "" : Cpu.Ids[prio.SelectedIndex - 1], Affinity = aff.SelectedIndex == 1 ? Cpu.AllMask & ~1L : aff.SelectedIndex == 2 ? custom : 0, Power = power.Checked, Clean = clean.Checked, Ifeo = ifeo.Checked };
+                if (ed != null && !string.Equals(ed.Exe, x.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? x : x + ".exe", StringComparison.OrdinalIgnoreCase)) Game.Remove(ed.Exe);
+                var p = new Profile { Exe = x, Prio = prio.SelectedIndex == 0 ? "" : Cpu.Ids[prio.SelectedIndex - 1], Affinity = aff.SelectedIndex == 1 ? Cpu.AllMask & ~1L : aff.SelectedIndex == 2 ? custom : 0, Power = power.Checked, Clean = clean.Checked, Ifeo = ifeo.Checked, Calm = calm.Checked, Gpu = gpu.Checked, NoFso = fso.Checked, Path = path };
                 var err = Game.Put(p); _newExe = null;
                 RefreshPage();
-                if (err != null) Banner(I18n.F("IFEO 저장 실패: {0}", err), ("닫기", () => Banner(null), false));
+                if (err != null) Banner(I18n.F("일부 저장 실패: {0}", err), ("닫기", () => Banner(null), false));
             };
             add.Enabled = Kit.IsAdmin || DevShot.On;
             f.Controls.Add(add);
@@ -497,13 +521,76 @@ namespace GOptiNow
             var cur = new TCard("프로필", Game.Profiles.Count == 0 ? I18n.T("아직 프로필이 없습니다.") : null);
             foreach (var p in Game.Profiles.ToList())
             {
-                var del = new TButton("삭제", BtnKind.Normal, ""); var pp = p;
+                var pp = p;
+                var edit = new TButton("고치기", BtnKind.Normal, ""); edit.Click += (s, e) => { _edit = pp; RefreshPage(); };
+                var del = new TButton("삭제", BtnKind.Normal, "");
                 del.Click += (s, e) => { Game.Remove(pp.Exe); RefreshPage(); };
                 bool run = Game.Running.Contains(System.IO.Path.GetFileNameWithoutExtension(p.Exe), StringComparer.OrdinalIgnoreCase);
-                Full(cur, L.Row(Bold(p.Exe), L.Color_(p.Describe() + (run ? I18n.T("  · 실행 중") : ""), run ? t.Good : t.SubText), del));
+                var desc = L.Color_(p.Describe() + (run ? I18n.T("  · 실행 중") : ""), run ? t.Good : t.SubText); desc.MaximumSize = new Size(T.Dpi(400), 0);
+                Full(cur, L.Row(Bold(p.Exe), desc, edit, del));
             }
             Full(cur, Sub("프로필은 GOptiNow 가 켜져 있을 때 적용됩니다 (창을 닫으면 알림 영역에서 계속). 이미 실행 중인 게임에도 바로 적용됩니다."));
             f.Controls.Add(cur);
+
+            // 게임 기록
+            var all = Sessions.Recent; var week = all.Where(x => x.Start > DateTime.Now.AddDays(-7)).ToList();
+            var hist = new TCard("게임 기록", all.Count == 0 ? I18n.T("게임이 30초 넘게 실행되면 여기에 남습니다.") : I18n.F("최근 7일: {0}번 · {1}", week.Count, Sessions.Dur(TimeSpan.FromTicks(week.Sum(x => x.Length.Ticks)))));
+            foreach (var g in week.GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Sum(x => x.Length.Ticks)).Take(5))
+                Row(hist, g.Key, L.Text(I18n.F("{0} · {1}번 · 최대 메모리 {2}", Sessions.Dur(TimeSpan.FromTicks(g.Sum(x => x.Length.Ticks))), g.Count(), Kit.Size(g.Max(x => x.Peak)))));
+            if (all.Count > 0)
+            {
+                Full(hist, Sub(I18n.T("최근") + "\n" + string.Join("\n", all.AsEnumerable().Reverse().Take(8).Select(x => x.Start.ToString("MM-dd HH:mm") + "   " + x.Name + (x.Auto ? I18n.T(" (자동 감지)") : "") + "   " + Sessions.Dur(x.Length) + "   " + Kit.Size(x.Peak)))));
+                var clr = new TButton("기록 지우기", BtnKind.Normal, "");
+                clr.Click += (s, e) => { if (Dialogs.Confirm(this, I18n.F("게임 기록 {0}개를 지웁니다.", all.Count), "지우기", "취소", true)) { Sessions.Clear(); RefreshPage(); } };
+                Full(hist, clr);
+            }
+            f.Controls.Add(hist);
+        }
+
+        // ═══════════ 실험실 ═══════════
+        void BuildLabs(FlowLayoutPanel f)
+        {
+            var t = T.Cur;
+            Header(f, "실험실", "아직 다듬는 중인 기능입니다. 모두 기본으로 꺼져 있습니다.");
+            var warn = new TCard("주의");
+            var wl = L.Color_(I18n.T("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요."), t.Warn, true); wl.MaximumSize = new Size(T.Dpi(900), 0);
+            Full(warn, wl);
+            Full(warn, Sub("실험 기능은 게임 프로필 게임(또는 자동 감지된 게임)이 실행되는 동안에만 동작하고, 게임이 끝나거나 GOptiNow 를 끝내면 원래대로 돌아갑니다."));
+            f.Controls.Add(warn);
+            foreach (var id in Labs.Ids)
+            {
+                var c = new TCard(Labs.Name(id));
+                Full(c, Sub(Labs.Desc(id)));
+                var on = new TCheck("켜기") { Checked = Labs.On(id) };
+                string lid = id;
+                on.CheckedChanged += (s, e) =>
+                {
+                    if (on.Checked == Labs.On(lid)) return;
+                    if (on.Checked && Labs.Risky(lid) && !Dialogs.Confirm(this, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) { on.Checked = false; return; }
+                    Labs.Set(lid, on.Checked);
+                };
+                Full(c, on);
+                if (id == "timer")
+                {
+                    var now = L.Text("", true);
+                    void Upd() { double ms = Labs.TimerMs(); now.Text = I18n.F("지금 Windows 타이머: {0}ms", ms < 0 ? "?" : ms.ToString("0.###")) + (Labs.TimerActive ? I18n.T(" · GOptiNow 가 요청 중") : ""); }
+                    Upd(); Full(c, now);
+                    _live += Upd;
+                }
+                if (id == "suspend")
+                {
+                    var list = new TInput(T.Dpi(420)); list.Box.Text = Labs.SuspendList;
+                    try { SendMessage(list.Box.Handle, 0x1501, (IntPtr)1, I18n.T("예: OneDrive.exe, Teams.exe")); } catch { }
+                    list.Box.TextChanged += (s, e) => Labs.SuspendList = list.Box.Text;
+                    Row(c, "멈출 앱", list);
+                    Full(c, Sub("쉼표로 나눠 적습니다. Windows 핵심 프로세스 · 탐색기 · GOptiNow 는 적어도 멈추지 않습니다."));
+                    var st = L.Text("", true);
+                    void Upd() { st.Text = I18n.F("지금 멈춘 앱: {0}개", Labs.SuspendedCount); }
+                    Upd(); Full(c, st); _live += Upd;
+                }
+                if (id == "islc" && !Kit.IsAdmin) Full(c, L.Color_(I18n.T("관리자 권한이 필요합니다."), t.Warn));
+                f.Controls.Add(c);
+            }
         }
 
         // ═══════════ 메모리 (MemNow 기능) ═══════════
@@ -643,11 +730,39 @@ namespace GOptiNow
             Full(c, Sub("GOptiNow 는 Windows 시작 시 자동으로 실행되지 않습니다. 게임할 때 켜 두거나, 게임 프로필의 IFEO 저장을 쓰세요."));
             f.Controls.Add(c);
 
-            var b = new TCard("백업", I18n.F("바꾸기 전 원래 값 {0}개 항목", Tweaks.All.Count(x => x.HasBackup)));
+            var b = new TCard("백업 · 옮기기", I18n.F("바꾸기 전 원래 값 {0}개 항목", Tweaks.All.Count(x => x.HasBackup)));
             var open = new TButton("백업 파일 위치 열기", BtnKind.Normal, ""); open.Click += (s, e) => { if (System.IO.File.Exists(Tweaks.BackupFile)) Kit.Reveal(Tweaks.BackupFile); else Kit.Open(Kit.DataDir); };
             var rv = new TButton("전부 되돌리기", BtnKind.Normal, ""); rv.Enabled = Tweaks.All.Any(x => x.HasBackup); rv.Click += (s, e) => RevertAllUi();
+            var exp = new TButton("설정 내보내기…", BtnKind.Normal, "");
+            exp.Click += (s, e) =>
+            {
+                using (var d = new SaveFileDialog { Filter = "GOptiNow (*.gopti.json)|*.gopti.json|JSON (*.json)|*.json", FileName = "GOptiNow-" + DateTime.Now.ToString("yyyyMMdd") + ".gopti.json", Title = I18n.T("설정 내보내기") })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    try { Transfer.Export(d.FileName); Banner(I18n.F("내보냈습니다: 프로필 {0}개 · 규칙 {1}개", Game.Profiles.Count, Procs.Rules.Count), ("위치 열기", () => { Kit.Reveal(d.FileName); Banner(null); }, false), ("닫기", () => Banner(null), false)); }
+                    catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+                }
+            };
+            var imp = new TButton("설정 가져오기…", BtnKind.Normal, "");
+            imp.Click += (s, e) =>
+            {
+                using (var d = new OpenFileDialog { Filter = "GOptiNow (*.gopti.json;*.json)|*.gopti.json;*.json", Title = I18n.T("설정 가져오기") })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    try
+                    {
+                        var bd = Transfer.Read(d.FileName);
+                        if (!Dialogs.Confirm(this, I18n.F("프로필 {0}개 · 메모리 제한 규칙 {1}개 · 설정 {2}개를 가져옵니다. 같은 실행 파일의 프로필 · 규칙은 바뀌고 나머지는 그대로 둡니다.", bd.Profiles.Count, bd.Rules.Count, bd.Settings.Count), "가져오기", "취소")) return;
+                        var errs = Transfer.Apply(bd);
+                        RefreshPage();
+                        Banner(errs.Count == 0 ? I18n.T("가져왔습니다.") : I18n.F("가져왔습니다 · 일부 실패: {0}", string.Join(" / ", errs)), ("닫기", () => Banner(null), false));
+                    }
+                    catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+                }
+            };
             Full(b, L.Row(open, rv));
-            Full(b, Sub("GOptiNow 를 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다."));
+            Full(b, L.Row(exp, imp));
+            Full(b, Sub("GOptiNow 를 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다. 내보내기 파일에는 게임 프로필 · 메모리 제한 규칙 · 자동 정리 프리셋 · 경고 설정이 들어갑니다 (다른 PC 로 옮길 때)."));
             f.Controls.Add(b);
         }
 
@@ -659,7 +774,9 @@ namespace GOptiNow
             var s = Monitor.Status; if (s.Standby < 0) { s.Standby = s.Available * 6 / 10; s.Free = s.Available - s.Standby; s.Modified = 300L << 20; s.Compressed = 420L << 20; }
             var rnd = new Random(3);
             lock (Procs.SysHist) { Procs.SysHist.Clear(); double v = 0.55; for (int i = 0; i < 300; i++) { v = Math.Max(0.3, Math.Min(0.9, v + (rnd.NextDouble() - 0.48) * 0.02)); Procs.SysHist.Add((DateTime.Now.AddSeconds(-600 + i * 2), (long)(v * s.Total), 0)); } }
-            if (Game.Profiles.Count == 0) Game.Profiles = new List<Profile> { new Profile { Exe = "ExampleGame.exe", Prio = "high", Affinity = Cpu.AllMask & ~1L }, new Profile { Exe = "ShooterX.exe", Prio = "abovenormal", Ifeo = true, Clean = false } };
+            var d0 = DateTime.Now.Date;
+            Sessions.Seed(new[] { new Session { Name = "ExampleGame", Start = d0.AddDays(-3).AddHours(20), End = d0.AddDays(-3).AddHours(22.4), Peak = 5200L << 20 }, new Session { Name = "ShooterX", Start = d0.AddDays(-1).AddHours(21), End = d0.AddDays(-1).AddHours(21.8), Peak = 3100L << 20 }, new Session { Name = "PuzzleQuest", Start = d0.AddHours(9), End = d0.AddHours(9.5), Peak = 900L << 20, Auto = true } });
+            if (Game.Profiles.Count == 0) Game.Profiles = new List<Profile> { new Profile { Exe = "ExampleGame.exe", Prio = "high", Affinity = Cpu.AllMask & ~1L, Calm = true, Gpu = true }, new Profile { Exe = "ShooterX.exe", Prio = "abovenormal", Ifeo = true, Clean = false } };
         }
     }
 }

@@ -105,12 +105,17 @@ namespace GOptiNow
         public string Prio = "high"; // "" = 그대로
         public long Affinity;        // 0 = 그대로
         public bool Power = true, Clean = true, Ifeo;
-        public override string ToString() => string.Join("\t", Exe, Prio, Affinity.ToString(), Power ? "1" : "0", Clean ? "1" : "0", Ifeo ? "1" : "0");
+        public bool Calm;            // 게임 중 뒤에 있는 앱 우선순위 낮추기
+        public bool Gpu, NoFso;      // Windows 그래픽 설정: 고성능 GPU · 전체 화면 최적화 끄기 (Path 필요)
+        public string Path;          // 실행 파일 전체 경로 (찾아보기 · 게임이 처음 실행될 때 채움)
+        public bool NeedsPath => (Gpu || NoFso) && string.IsNullOrEmpty(Path);
+        public override string ToString() => string.Join("\t", Exe, Prio, Affinity.ToString(), Power ? "1" : "0", Clean ? "1" : "0", Ifeo ? "1" : "0", Calm ? "1" : "0", Gpu ? "1" : "0", NoFso ? "1" : "0", Path ?? "");
         public static Profile Parse(string l)
         {
             var c = l.Split('\t');
             if (c.Length < 6 || c[0] == "") return null;
-            return new Profile { Exe = c[0], Prio = c[1], Affinity = long.TryParse(c[2], out var a) ? a : 0, Power = c[3] == "1", Clean = c[4] == "1", Ifeo = c[5] == "1" };
+            return new Profile { Exe = c[0], Prio = c[1], Affinity = long.TryParse(c[2], out var a) ? a : 0, Power = c[3] == "1", Clean = c[4] == "1", Ifeo = c[5] == "1",
+                Calm = c.Length > 6 && c[6] == "1", Gpu = c.Length > 7 && c[7] == "1", NoFso = c.Length > 8 && c[8] == "1", Path = c.Length > 9 && c[9] != "" ? c[9] : null };
         }
         public string Describe()
         {
@@ -120,6 +125,10 @@ namespace GOptiNow
             if (Power) p.Add(I18n.T("게임 중 고성능 전원"));
             if (Clean) p.Add(I18n.T("시작할 때 대기 메모리 비우기"));
             if (Ifeo) p.Add(I18n.T("Windows 에 저장(IFEO)"));
+            if (Calm) p.Add(I18n.T("뒤에 있는 앱 낮추기"));
+            if (Gpu) p.Add(I18n.T("고성능 GPU"));
+            if (NoFso) p.Add(I18n.T("전체 화면 최적화 끔"));
+            if (NeedsPath) p.Add(I18n.T("(그래픽 설정은 게임이 한 번 실행되면 적용)"));
             return p.Count == 0 ? I18n.T("바꾸는 것 없음") : string.Join(" · ", p);
         }
     }
@@ -129,7 +138,8 @@ namespace GOptiNow
         static string FilePath => Path.Combine(Kit.DataDir, "profiles.tsv");
         public static List<Profile> Profiles = Load();
         static List<Profile> Load() { try { return File.Exists(FilePath) ? File.ReadAllLines(FilePath).Select(Profile.Parse).Where(p => p != null).ToList() : new List<Profile>(); } catch { return new List<Profile>(); } }
-        public static void Save() { try { Directory.CreateDirectory(Kit.DataDir); File.WriteAllLines(FilePath, Profiles.Select(p => p.ToString())); } catch { } lock (_done) _done.Clear(); }
+        public static bool NoSave;
+        public static void Save() { if (NoSave) { lock (_done) _done.Clear(); return; } try { Directory.CreateDirectory(Kit.DataDir); File.WriteAllLines(FilePath, Profiles.Select(p => p.ToString())); } catch { } lock (_done) _done.Clear(); }
         public static Profile Of(string name) => Profiles.FirstOrDefault(p => string.Equals(Path.GetFileNameWithoutExtension(p.Exe), name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>프로필 추가 · 바꾸기 (IFEO 도 맞춤). null = 성공</summary>
@@ -140,6 +150,9 @@ namespace GOptiNow
             string err = null;
             if (p.Ifeo) err = Cpu.IfeoSet(p.Exe, p.Prio);
             else if (old != null && old.Ifeo) err = Cpu.IfeoSet(p.Exe, null);
+            if (p.Path == null && old != null) p.Path = old.Path;
+            if (old != null && !string.IsNullOrEmpty(old.Path) && !string.Equals(old.Path, p.Path, StringComparison.OrdinalIgnoreCase)) Gfx.Set(old.Path, false, false);
+            if (!string.IsNullOrEmpty(p.Path)) { var ge = Gfx.Set(p.Path, p.Gpu, p.NoFso); if (ge != null) err = err == null ? ge : err + " / " + ge; }
             if (old != null) Profiles.Remove(old);
             Profiles.Add(p); Save();
             return err;
@@ -150,6 +163,7 @@ namespace GOptiNow
             var p = Profiles.FirstOrDefault(x => string.Equals(x.Exe, exe, StringComparison.OrdinalIgnoreCase));
             if (p == null) return false;
             if (p.Ifeo) Cpu.IfeoSet(p.Exe, null);
+            if (!string.IsNullOrEmpty(p.Path)) Gfx.Set(p.Path, false, false);
             Profiles.Remove(p); Save();
             return true;
         }
@@ -160,16 +174,28 @@ namespace GOptiNow
         public static event Action<string> Started;
         public static bool DryRun;
 
-        /// <summary>표본마다 (백그라운드): 새로 뜬 게임에 적용, 전원 부스트 관리</summary>
+        /// <summary>표본마다 (백그라운드): 새로 뜬 게임에 적용, 전원 부스트 · 뒤에 있는 앱 · 게임 기록 · 실험실 관리</summary>
         public static void Tick(List<PInfo> ps)
         {
-            if (Profiles.Count == 0) { if (Running.Count > 0) Running = new List<string>(); EndBoost(); return; }
-            var run = new List<string>(); bool wantBoost = false;
+            var auto = Labs.On("autogame") && !DryRun ? Labs.DetectAuto(ps) : null;
+            if (Profiles.Count == 0 && (auto == null || auto.Count == 0))
+            {
+                if (Running.Count > 0) Running = new List<string>();
+                Sessions.EndAll(); EndBoost(); Calm.Restore(); Labs.Tick(false, ps, new HashSet<int>());
+                return;
+            }
+            var run = new List<string>(); bool wantBoost = false, wantCalm = false;
+            var gamePids = new HashSet<int>(); var mem = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase); var autoNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var p in ps)
             {
-                var pr = Of(p.Name); if (pr == null) continue;
+                var pr = Of(p.Name);
+                if (pr == null && auto != null && auto.Contains(p.Pid)) { pr = Labs.AutoProfile; autoNames.Add(p.Name); }
+                if (pr == null) continue;
                 if (!run.Contains(p.Name)) run.Add(p.Name);
+                gamePids.Add(p.Pid);
+                mem[p.Name] = (mem.TryGetValue(p.Name, out var m) ? m : 0) + p.PrivateWs;
                 if (pr.Power) wantBoost = true;
+                if (pr.Calm) wantCalm = true;
                 string key = p.Pid + "@" + p.Started.Ticks + "@" + pr;
                 lock (_done) { if (_done.Contains(key)) continue; _done.Add(key); }
                 if (DryRun) continue;
@@ -177,11 +203,28 @@ namespace GOptiNow
                 if (pr.Prio != "" && !Cpu.SetPriority(p.Pid, pr.Prio)) Kit.Log("우선순위 실패 " + p.Name + " " + p.Pid);
                 if (pr.Affinity != 0 && !Cpu.SetAffinity(p.Pid, pr.Affinity)) Kit.Log("선호도 실패 " + p.Name + " " + p.Pid);
                 if (first && pr.Clean && Kit.IsAdmin) { var r = Mem.Clean(false, false, true, false, false, false); Kit.Log("게임 시작 정리 " + p.Name + " " + Kit.Size(r.Freed)); }
+                if (pr != Labs.AutoProfile && pr.NeedsPath && p.Path != null)
+                {
+                    pr.Path = p.Path; var ge = Gfx.Set(pr.Path, pr.Gpu, pr.NoFso); Save();
+                    Kit.Log("그래픽 설정 " + p.Name + " → " + (ge ?? "다음 실행부터 적용"));
+                }
                 if (first) { Kit.Log("게임 프로필 적용: " + p.Name); Started?.Invoke(p.Name); }
             }
             Running = run;
             if (DryRun) return;
+            Sessions.Update(mem, autoNames);
             if (wantBoost) StartBoost(); else EndBoost();
+            if (wantCalm) Calm.Apply(ps, gamePids); else Calm.Restore();
+            Labs.Tick(run.Count > 0, ps, gamePids);
+        }
+
+        /// <summary>끝낼 때: 전원 · 뒤에 있는 앱 · 실험실 · 게임 기록을 원래대로</summary>
+        public static void Shutdown()
+        {
+            try { EndBoost(); } catch { }
+            try { Calm.Restore(); } catch { }
+            try { Labs.EndAll(); } catch { }
+            try { Sessions.EndAll(); } catch { }
         }
 
         // ── 게임 중 고성능 전원 (끝나면 원래대로, 앱이 갑자기 꺼졌으면 다음 실행 때 되돌림) ──

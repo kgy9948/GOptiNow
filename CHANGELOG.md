@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 — 2026-12-18
+- 새 기능: **게임 중 뒤에 있는 앱 우선순위 낮추기** — 프로필 게임이 실행되는 동안 '보통' 인 다른 앱을 '보통 미만' 으로, 끝나면 GOptiNow 가 낮춘 것만 원래대로 (Windows 핵심 · 디스코드 · 녹화 · 오버레이는 빼고). 새 프로필은 기본 켜짐
+- 새 기능: **게임별 Windows 그래픽 설정** — 프로필마다 '고성능 GPU 로 실행' · '전체 화면 최적화 끄기' (내 계정 레지스트리, 바꾸기 전 값 백업 · 프로필을 지우면 정확히 되돌림). 실행 파일을 '찾아보기' 로 고르거나, 게임이 한 번 실행되면 경로를 찾아 적용
+- 새 기능: **게임 기록** — 프로필 게임이 언제 · 얼마나 실행됐고 메모리를 최대 얼마나 썼는지 (게임 프로필 페이지 · 한눈에 '최근 7일' · `goptinow sessions`)
+- 새 기능: **설정 내보내기 · 가져오기** — 게임 프로필 · 메모리 제한 규칙 · 자동 정리 프리셋 · 경고 설정을 파일로 옮김 (설정 › 백업 · 옮기기, `goptinow export|import`)
+- 게임 프로필 **고치기** 버튼 (지우고 다시 만들 필요 없음), 실행 파일 찾아보기
+- **실험실** 페이지 (모두 기본 꺼짐, 불안정할 수 있음): 🧪 게임 중 타이머 해상도 0.5ms · 🧪 게임 중 고른 앱 일시 정지(켤 때 확인, 갑자기 꺼져도 다음 실행 때 다시 움직임) · 🧪 전체 화면 게임 자동 감지 · 🧪 게임 중 대기 메모리 자동 관리. CLI `goptinow lab list|on|off`
+- 영어 번역 빠져 있던 메뉴 몇 개 (시스템 · 메모리 · 저장 등)
+- 자가 시험(`selftest`)에 새 기능 시험 추가
+
+---
+- New: **lower background apps while gaming** — while a profiled game runs, other apps at 'Normal' go to 'Below normal', and only those GOptiNow lowered are restored afterwards (Windows core, Discord, recording and overlays are skipped). On by default for new profiles
+- New: **per-game Windows graphics settings** — 'Run on the high-performance GPU' and 'Turn off full-screen optimizations' per profile (your account's registry; the previous value is backed up and restored exactly when the profile is deleted). Pick the executable with Browse, or the path is found the first time the game runs
+- New: **game history** — when and how long each profiled game ran and its peak memory (Game profiles page, 'Last 7 days' on Overview, `goptinow sessions`)
+- New: **export · import settings** — game profiles, memory limit rules, auto-cleanup preset and alert settings in one file (Settings › Backup · transfer, `goptinow export|import`)
+- Game profiles now have an **Edit** button, and a Browse button for the executable
+- **Labs** page (all off by default, may be unstable): 🧪 0.5 ms timer resolution while gaming · 🧪 suspend chosen apps while gaming (asks before turning on; resumed on the next start if GOptiNow quits unexpectedly) · 🧪 detect full-screen games automatically · 🧪 manage standby memory while gaming. CLI `goptinow lab list|on|off`
+- Added a few missing English menu labels (System, Memory, Save …)
+- `selftest` covers the new features
+
 ## 1.0.3 — 2026-12-18
 - 고침: 다른 프로세스(명령 줄 · 관리자로 다시 실행 등)가 바꾼 설정을 켜져 있는 앱이 몰랐고, 나중에 저장하면서 그 값을 덮어쓰던 문제 (설정 파일이 바뀌면 다시 읽고, 저장 직전에도 다시 읽음)
 

@@ -21,7 +21,6 @@
 {0}: {1}개 프로세스의 작업 집합을 비웠습니다.	{0}: trimmed the working set of {1} processes.
 파일 위치 열기	Open file location
 {0} ({1}개 프로세스)를 끝냅니다. 저장하지 않은 내용은 사라집니다.	End {0} ({1} processes)? Unsaved work will be lost.
-실행 파일	Executable
 삭제	Delete
 사용량	Usage
 정리	Cleanup
@@ -363,3 +362,106 @@ powercfg 가 실패했습니다	powercfg failed
 UAC 꺼짐	UAC off
 관리자 권한이 필요합니다	Administrator rights are required
 시작 유형은 되돌렸지만 서비스를 시작하지 못했습니다 (다시 시작하면 자동으로 켜짐)	The start type was restored, but the service could not be started (it starts automatically after a restart)
+# 1.1.0
+실험실	Labs
+1분 미만	under 1 min
+{0}시간 {1}분	{0} h {1} min
+{0}분	{0} min
+GOptiNow 에서 내보낸 파일이 아닙니다.	This file was not exported from GOptiNow.
+🧪 게임 중 타이머 해상도 0.5ms	🧪 0.5 ms timer resolution while gaming
+🧪 게임 중 고른 앱 일시 정지	🧪 Suspend chosen apps while gaming
+🧪 전체 화면 게임 자동 감지	🧪 Detect full-screen games automatically
+🧪 게임 중 대기 메모리 자동 관리	🧪 Manage standby memory while gaming
+게임이 실행되는 동안 Windows 타이머를 0.5ms 로 요청해 프레임 간격을 고르게 하려 합니다. Windows 11 에서는 효과가 적을 수 있고 전력을 더 씁니다.	While a game runs, requests a 0.5 ms Windows timer to try to even out frame pacing. On Windows 11 the effect may be small, and it uses more power.
+게임이 실행되는 동안 아래 목록의 앱을 멈춰 두었다가 게임이 끝나면 다시 움직입니다. 멈춘 앱은 응답하지 않으며, 네트워크 연결이 끊길 수 있습니다.	While a game runs, the apps listed below are frozen and resumed when the game ends. Frozen apps don't respond and may lose their network connections.
+프로필이 없어도 앞에 있는 전체 화면 앱을 게임으로 보고 우선순위 '보통 초과' · 게임 중 고성능 전원을 적용합니다. 브라우저 · 동영상 플레이어 등은 뺍니다.	Treats the full-screen app in front as a game even without a profile, and applies 'Above normal' priority and high-performance power while it runs. Browsers, video players and similar apps are skipped.
+게임 중 대기 메모리가 1GB 넘게 쌓이고 여유 메모리가 1GB 아래면 대기 메모리를 비웁니다 (30초에 한 번까지, 관리자). 끊김이 줄 수도, 늘 수도 있습니다.	While gaming, purges standby memory when it grows past 1 GB and free memory drops below 1 GB (at most every 30 seconds, admin). Stutter may get better or worse.
+뒤에 있는 앱 낮추기	lower background apps
+고성능 GPU	high-performance GPU
+전체 화면 최적화 끔	full-screen optimizations off
+(그래픽 설정은 게임이 한 번 실행되면 적용)	(graphics settings apply once the game has run)
+profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] [--calm] [--gpu] [--fso-off] [--path <전체 경로>] | remove <exe>	profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] [--calm] [--gpu] [--fso-off] [--path <full path>] | remove <exe>
+게임 프로필 (GOptiNow 가 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장, --calm 게임 중 뒤에 있는 앱 낮추기, --gpu · --fso-off Windows 그래픽 설정)	Game profiles (applied automatically while GOptiNow runs; --ifeo saves to Windows, --calm lowers background apps while gaming, --gpu · --fso-off set Windows graphics settings)
+게임 기록 (언제 · 얼마나 · 최대 메모리)	Game history (when · how long · peak memory)
+export <파일> | import <파일>	export <file> | import <file>
+게임 프로필 · 메모리 제한 규칙 · 프리셋 · 경고 설정 내보내기 · 가져오기 (가져오기는 합치기)	Export · import game profiles, memory limit rules, preset and alert settings (import merges)
+실험실 (불안정할 수 있음): timer · suspend · autogame · islc	Labs (may be unstable): timer · suspend · autogame · islc
+파일이 없습니다: {0}	File not found: {0}
+게임 기록을 지웠습니다.	Game history cleared.
+아직 게임 기록이 없습니다.	No game history yet.
+게임	Game
+시작	Start
+길이	Length
+최대 메모리	Peak memory
+최근 7일: {0}번 · {1}	Last 7 days: {0} sessions · {1}
+   (* 자동 감지)	   (* detected automatically)
+사용법: goptinow export <파일>	Usage: goptinow export <file>
+내보냄: {0} (프로필 {1}개 · 규칙 {2}개)	Exported: {0} ({1} profiles · {2} rules)
+사용법: goptinow import <파일>	Usage: goptinow import <file>
+가져올 것: 프로필 {0}개 · 규칙 {1}개 · 설정 {2}개	To import: {0} profiles · {1} rules · {2} settings
+같은 실행 파일의 프로필 · 규칙은 바뀝니다. 가져올까요?	Profiles and rules for the same executable will be replaced. Import?
+가져왔습니다.	Imported.
+없는 실험 기능: {0}	No such lab feature: {0}
+켤까요?	Turn it on?
+실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.	Lab features may be unstable, and may change or disappear without notice. Turn them off if something goes wrong.
+최근 7일	Last 7 days
+{0}번 · {1}	{0} sessions · {1}
+등록한 게임이 실행되면 GOptiNow 가 자동으로 우선순위 · 코어 · 전원 · 메모리 · 뒤에 있는 앱을 맞추고, 게임이 끝나면 원래대로 되돌립니다.	When a registered game starts, GOptiNow sets priority, cores, power, memory and background apps automatically, and puts them back when the game ends.
+프로필 고치기	Edit profile
+찾아보기…	Browse…
+실행 파일	Executable
+게임 실행 파일 고르기	Choose the game executable
+게임 중 뒤에 있는 앱 우선순위 낮추기 (끝나면 원래대로)	Lower background apps' priority while gaming (restored afterwards)
+고성능 GPU 로 실행 (Windows 그래픽 설정)	Run on the high-performance GPU (Windows graphics settings)
+전체 화면 최적화 끄기 (이 게임만)	Turn off full-screen optimizations (this game only)
+고친 내용 저장	Save changes
+뒤에 있는 앱: 게임 중 '보통' 인 다른 앱을 '보통 미만' 으로 낮춥니다 (Windows 핵심 · 디스코드 · 녹화 · 오버레이는 빼고). 그래픽 설정은 다음에 게임을 실행할 때부터 적용되며, 경로를 모르면 게임이 한 번 실행될 때 찾습니다.	Background apps: while gaming, other apps at 'Normal' are lowered to 'Below normal' (except Windows core processes, Discord, recording and overlays). Graphics settings take effect from the next launch; if the path is unknown, it is found the first time the game runs.
+일부 저장 실패: {0}	Some settings failed to save: {0}
+고치기	Edit
+게임 기록	Game history
+게임이 30초 넘게 실행되면 여기에 남습니다.	Games that run longer than 30 seconds are listed here.
+{0} · {1}번 · 최대 메모리 {2}	{0} · {1} sessions · peak memory {2}
+최근	Recent
+ (자동 감지)	 (detected automatically)
+기록 지우기	Clear history
+게임 기록 {0}개를 지웁니다.	Delete {0} game history entries.
+지우기	Delete
+아직 다듬는 중인 기능입니다. 모두 기본으로 꺼져 있습니다.	Features that are still being polished. All of them are off by default.
+주의	Caution
+실험 기능은 게임 프로필 게임(또는 자동 감지된 게임)이 실행되는 동안에만 동작하고, 게임이 끝나거나 GOptiNow 를 끝내면 원래대로 돌아갑니다.	Lab features only work while a profiled game (or a detected game) is running, and everything is put back when the game ends or GOptiNow exits.
+켜기	Turn on
+멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?	Frozen apps resume when the game ends. If GOptiNow quits unexpectedly, they resume the next time it starts. Turn it on?
+지금 Windows 타이머: {0}ms	Windows timer now: {0} ms
+ · GOptiNow 가 요청 중	 · requested by GOptiNow
+예: OneDrive.exe, Teams.exe	e.g. OneDrive.exe, Teams.exe
+멈출 앱	Apps to freeze
+쉼표로 나눠 적습니다. Windows 핵심 프로세스 · 탐색기 · GOptiNow 는 적어도 멈추지 않습니다.	Separate names with commas. Windows core processes, Explorer and GOptiNow are never frozen, even if listed.
+지금 멈춘 앱: {0}개	Frozen now: {0}
+관리자 권한이 필요합니다.	Requires administrator rights.
+백업 · 옮기기	Backup · transfer
+설정 내보내기…	Export settings…
+설정 내보내기	Export settings
+내보냈습니다: 프로필 {0}개 · 규칙 {1}개	Exported: {0} profiles · {1} rules
+위치 열기	Open location
+설정 가져오기…	Import settings…
+설정 가져오기	Import settings
+프로필 {0}개 · 메모리 제한 규칙 {1}개 · 설정 {2}개를 가져옵니다. 같은 실행 파일의 프로필 · 규칙은 바뀌고 나머지는 그대로 둡니다.	Import {0} profiles, {1} memory limit rules and {2} settings. Profiles and rules for the same executable are replaced; everything else is kept.
+가져오기	Import
+가져왔습니다 · 일부 실패: {0}	Imported · some failed: {0}
+GOptiNow 를 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다. 내보내기 파일에는 게임 프로필 · 메모리 제한 규칙 · 자동 정리 프리셋 · 경고 설정이 들어갑니다 (다른 PC 로 옮길 때).	Run 'Revert all' before removing GOptiNow to return Windows to its original settings. The export file contains game profiles, memory limit rules, the auto-cleanup preset and alert settings (for moving to another PC).
+뒤에 있는 앱 낮추기 — 시험 프로세스를 찾지 못함	Lower background apps — test process not found
+게임 중 뒤에 있는 앱 낮추기 · 되돌리기 (ping) 보통 → 	Lower · restore background apps while gaming (ping) normal → 
+실험실 · 앱 일시 정지 → 다시 움직임 (ping)	Labs · suspend app → resume (ping)
+실험실 · 타이머 해상도 요청 {0}ms → {1}ms → 해제	Labs · timer resolution request {0} ms → {1} ms → released
+게임 기록: 시작 · 최대 메모리 · 끝 · 저장 형식	Game history: start · peak memory · end · file format
+게임별 그래픽 설정 값 (고성능 GPU · 전체 화면 최적화) 넣기 · 빼기	Per-game graphics values (high-performance GPU · full-screen optimizations) add · remove
+게임 프로필 저장 형식 (옛 형식 읽기 포함)	Game profile file format (including the old format)
+설정 내보내기 → 다시 읽기 (프로필 {0}개 · 규칙 {1}개)	Export settings → read back ({0} profiles · {1} rules)
+실험실 · 게임 중 대기 메모리 관리 판단	Labs · standby memory decision while gaming
+실험실 · 전체 화면 판단 (창 없음 → 아님)	Labs · full-screen check (no window → not full screen)
+저장	Save
+시스템	System
+메모리	Memory
+지금	Now
+관리자	Admin
+{0}개	{0}

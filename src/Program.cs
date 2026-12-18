@@ -26,8 +26,10 @@ namespace GOptiNow
             if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliMain(new[] { "help" });
             if (Kit.ElevateIfNeeded(args)) return 0;
             if (!Kit.SingleInstance()) return 0;
+            try { Labs.ResumeLeftovers(); } catch { }
             Monitor.Start();
             Kit.RunGui(() => new MainForm());
+            Game.Shutdown();
             return 0;
         }
 
@@ -52,6 +54,10 @@ namespace GOptiNow
                     case "profile": return ProfileCmd(a);
                     case "limit": return Limit(a);
                     case "alert": return AlertCmd(a);
+                    case "sessions": return SessionsCmd(a);
+                    case "export": return ExportCmd(a);
+                    case "import": return ImportCmd(a);
+                    case "lab": case "labs": return LabCmd(a);
                     case "selftest": return SelfTest.Run(a);
                     case "version": Cli.Out("GOptiNow " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
@@ -77,7 +83,10 @@ namespace GOptiNow
                 ("top [--n 20]", "메모리를 많이 쓰는 앱"),
                 ("priority <이름|PID> <high|abovenormal|normal|belownormal|idle>", "CPU 우선순위 바꾸기"),
                 ("affinity <이름|PID> <all|no0|0-7,10|0xFF>", "쓸 CPU 코어(선호도) 바꾸기"),
-                ("profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] | remove <exe>", "게임 프로필 (GOptiNow 가 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장)"),
+                ("profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] [--calm] [--gpu] [--fso-off] [--path <전체 경로>] | remove <exe>", "게임 프로필 (GOptiNow 가 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장, --calm 게임 중 뒤에 있는 앱 낮추기, --gpu · --fso-off Windows 그래픽 설정)"),
+                ("sessions [--n 20] [--clear]", "게임 기록 (언제 · 얼마나 · 최대 메모리)"),
+                ("export <파일> | import <파일>", "게임 프로필 · 메모리 제한 규칙 · 프리셋 · 경고 설정 내보내기 · 가져오기 (가져오기는 합치기)"),
+                ("lab list | on <id> | off <id>", "실험실 (불안정할 수 있음): timer · suspend · autogame · islc"),
                 ("limit list | add <exe> <MB> [--hard|--low] | remove <exe>", "메모리 제한 규칙"),
                 ("alert status|on|off|<80-95>|check", "메모리 경고"),
                 ("selftest [--all]", "이 PC 에서 바꾸고 되돌리기 시험 (원래 값으로 복원 확인)") })
@@ -216,7 +225,7 @@ namespace GOptiNow
             string sub = a.Count > 0 ? a[0].ToLowerInvariant() : "list";
             if (sub == "list")
             {
-                if (Cli.Json) { Cli.JsonOut(Game.Profiles.Select(p => new Dictionary<string, object> { ["exe"] = p.Exe, ["priority"] = p.Prio, ["affinity"] = p.Affinity, ["power"] = p.Power, ["clean"] = p.Clean, ["ifeo"] = p.Ifeo }).ToList()); return 0; }
+                if (Cli.Json) { Cli.JsonOut(Game.Profiles.Select(p => new Dictionary<string, object> { ["exe"] = p.Exe, ["priority"] = p.Prio, ["affinity"] = p.Affinity, ["power"] = p.Power, ["clean"] = p.Clean, ["ifeo"] = p.Ifeo, ["calm"] = p.Calm, ["gpu"] = p.Gpu, ["fsoOff"] = p.NoFso, ["path"] = p.Path }).ToList()); return 0; }
                 if (Game.Profiles.Count == 0) { Cli.Out("프로필이 없습니다."); return 0; }
                 Cli.Table(new[] { "exe", I18n.T("내용") }, Game.Profiles.Select(p => (IList<string>)new[] { p.Exe, p.Describe() }));
                 return 0;
@@ -225,7 +234,10 @@ namespace GOptiNow
             {
                 string prio = (Cli.Opt(a, "--priority") ?? "high").ToLowerInvariant(); string aff = Cli.Opt(a, "--affinity");
                 if (prio != "" && prio != "keep" && Array.IndexOf(Cpu.Ids, prio) < 0) { Cli.Err(I18n.F("우선순위 값이 잘못되었습니다: {0}", prio)); return 2; }
-                var p = new Profile { Exe = a[1], Prio = prio == "keep" ? "" : prio, Affinity = aff == null ? 0 : Cpu.ParseMask(aff), Power = !Cli.Flag(a, "--no-power"), Clean = !Cli.Flag(a, "--no-clean"), Ifeo = Cli.Flag(a, "--ifeo") };
+                string path = Cli.Opt(a, "--path");
+                if (path != null && !File.Exists(path)) { Cli.Err(I18n.F("파일이 없습니다: {0}", path)); return 3; }
+                var p = new Profile { Exe = a[1], Prio = prio == "keep" ? "" : prio, Affinity = aff == null ? 0 : Cpu.ParseMask(aff), Power = !Cli.Flag(a, "--no-power"), Clean = !Cli.Flag(a, "--no-clean"), Ifeo = Cli.Flag(a, "--ifeo"),
+                    Calm = Cli.Flag(a, "--calm"), Gpu = Cli.Flag(a, "--gpu"), NoFso = Cli.Flag(a, "--fso-off"), Path = path == null ? null : Path.GetFullPath(path) };
                 if (p.Ifeo && !Cli.NeedAdmin()) return 5;
                 var e = Game.Put(p);
                 Cli.Out(I18n.F("프로필 저장: {0} — {1}", p.Exe, p.Describe()));
@@ -234,6 +246,59 @@ namespace GOptiNow
             }
             if (sub == "remove" && a.Count >= 2) { bool ok = Game.Remove(a[1]); Cli.Out(ok ? I18n.F("프로필 삭제: {0}", a[1]) : I18n.F("프로필이 없습니다: {0}", a[1])); return ok ? 0 : 3; }
             Help(); return 2;
+        }
+
+        static int SessionsCmd(List<string> a)
+        {
+            if (Cli.Flag(a, "--clear")) { Sessions.Clear(); Cli.Out(I18n.T("게임 기록을 지웠습니다.")); return 0; }
+            int n = int.TryParse(Cli.Opt(a, "--n"), out var nn) ? nn : 20;
+            var all = Sessions.Recent; var rows = all.AsEnumerable().Reverse().Take(n).ToList();
+            if (Cli.Json) { Cli.JsonOut(rows.Select(s => new Dictionary<string, object> { ["name"] = s.Name, ["start"] = s.Start.ToString("o"), ["end"] = s.End.ToString("o"), ["minutes"] = Math.Round(s.Length.TotalMinutes, 1), ["peak"] = s.Peak, ["auto"] = s.Auto }).ToList()); return 0; }
+            if (rows.Count == 0) { Cli.Out(I18n.T("아직 게임 기록이 없습니다.")); return 0; }
+            Cli.Table(new[] { I18n.T("게임"), I18n.T("시작"), I18n.T("길이"), I18n.T("최대 메모리") }, rows.Select(s => (IList<string>)new[] { s.Name + (s.Auto ? " *" : ""), s.Start.ToString("yyyy-MM-dd HH:mm"), Sessions.Dur(s.Length), Kit.Size(s.Peak) }));
+            var week = all.Where(s => s.Start > DateTime.Now.AddDays(-7)).ToList();
+            Cli.Out(I18n.F("최근 7일: {0}번 · {1}", week.Count, Sessions.Dur(TimeSpan.FromTicks(week.Sum(s => s.Length.Ticks)))) + (rows.Any(s => s.Auto) ? I18n.T("   (* 자동 감지)") : ""));
+            return 0;
+        }
+
+        static int ExportCmd(List<string> a)
+        {
+            if (a.Count < 1) { Cli.Err("사용법: goptinow export <파일>"); return 2; }
+            string f = Path.GetFullPath(a[0]);
+            Transfer.Export(f);
+            Cli.Out(I18n.F("내보냄: {0} (프로필 {1}개 · 규칙 {2}개)", f, Game.Profiles.Count, Procs.Rules.Count));
+            return 0;
+        }
+
+        static int ImportCmd(List<string> a)
+        {
+            if (a.Count < 1) { Cli.Err("사용법: goptinow import <파일>"); return 2; }
+            var b = Transfer.Read(a[0]);
+            Cli.Out(I18n.F("가져올 것: 프로필 {0}개 · 규칙 {1}개 · 설정 {2}개", b.Profiles.Count, b.Rules.Count, b.Settings.Count));
+            if (!Cli.Yes && !Cli.Confirm(I18n.T("같은 실행 파일의 프로필 · 규칙은 바뀝니다. 가져올까요?"))) return 4;
+            var errs = Transfer.Apply(b);
+            foreach (var e in errs) Cli.Err(e);
+            Cli.Out(I18n.T("가져왔습니다."));
+            return errs.Count == 0 ? 0 : 1;
+        }
+
+        static int LabCmd(List<string> a)
+        {
+            string sub = a.Count > 0 ? a[0].ToLowerInvariant() : "list";
+            if ((sub == "on" || sub == "off") && a.Count >= 2)
+            {
+                string id = a[1].ToLowerInvariant();
+                if (Array.IndexOf(Labs.Ids, id) < 0) { Cli.Err(I18n.F("없는 실험 기능: {0}", id)); return 2; }
+                if (sub == "on" && Labs.Risky(id) && !Cli.Yes && !Cli.Confirm(I18n.T(Labs.Desc(id)) + "  " + I18n.T("켤까요?"))) return 4;
+                Labs.Set(id, sub == "on");
+                Cli.Out(I18n.T(Labs.Name(id)) + ": " + I18n.T(sub == "on" ? "켜짐" : "꺼짐"));
+                return 0;
+            }
+            if (sub != "list") { Help(); return 2; }
+            if (Cli.Json) { Cli.JsonOut(Labs.Ids.Select(id => new Dictionary<string, object> { ["id"] = id, ["on"] = Labs.On(id) }).ToList()); return 0; }
+            Cli.Out(I18n.T("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요."));
+            Cli.Table(new[] { "id", I18n.T("이름"), I18n.T("상태") }, Labs.Ids.Select(id => (IList<string>)new[] { id, I18n.T(Labs.Name(id)), I18n.T(Labs.On(id) ? "켜짐" : "꺼짐") }));
+            return 0;
         }
 
         static int AlertCmd(List<string> a)
@@ -286,6 +351,12 @@ namespace GOptiNow
     /// <summary>이 PC 에서 실제로 바꾸고 되돌려 원래 값으로 돌아오는지 확인 (따로 쓰는 백업 파일, 사용자가 이미 적용한 항목은 건드리지 않음)</summary>
     static class SelfTest
     {
+        static bool Suspended(int pid)
+        {
+            try { using (var p = Process.GetProcessById(pid)) return p.Threads.Count > 0 && p.Threads.Cast<ProcessThread>().All(t => t.ThreadState == System.Diagnostics.ThreadState.Wait && t.WaitReason == ThreadWaitReason.Suspended); }
+            catch { return false; }
+        }
+
         public static int Run(List<string> a)
         {
             bool all = Cli.Flag(a, "--all"); string only = Cli.Opt(a, "--only");
@@ -293,6 +364,7 @@ namespace GOptiNow
             void P(bool ok, string what) { Cli.Out((ok ? "PASS " : "FAIL ") + what); if (ok) pass++; else fail++; }
             void S(string what) { Cli.Out("SKIP " + what); skip++; }
 
+            Game.NoSave = true; Sessions.NoSave = true;   // 시험 중에는 프로필 · 게임 기록 파일을 쓰지 않음
             var real = Tweaks.Backup.Keys.ToList();   // 사용자가 적용해 둔 항목
             string tmp = Path.Combine(Path.GetTempPath(), "goptinow-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".json");
             Tweaks.UseBackupFile(tmp);
@@ -334,8 +406,59 @@ namespace GOptiNow
                           "게임 프로필 자동 적용 (보통 초과 · CPU 0 빼기) → " + Cpu.Name(Cpu.Priority(child.Id)) + " · " + Cpu.MaskText(Cpu.Affinity(child.Id)));
                     }
                     finally { Game.Profiles = keep; Game.Running = new List<string>(); }
+
+                    // 1.1: 뒤에 있는 앱 낮추기 · 앱 일시 정지 (시험용 ping 에만)
+                    Cpu.SetPriority(child.Id, "normal");
+                    var pi = Procs.Snapshot().FirstOrDefault(x => x.Pid == child.Id);
+                    if (pi == null) S("뒤에 있는 앱 낮추기 — 시험 프로세스를 찾지 못함");
+                    else
+                    {
+                        int low = Calm.Apply(new[] { pi }, new HashSet<int>()); string mid = Cpu.Priority(child.Id);
+                        int back = Calm.Restore(); string after = Cpu.Priority(child.Id);
+                        P(low == 1 && mid == "belownormal" && back == 1 && after == "normal", "게임 중 뒤에 있는 앱 낮추기 · 되돌리기 (ping) 보통 → " + mid + " → " + after);
+                        int sn = Labs.SuspendFor(new[] { pi }, new HashSet<int>(), new HashSet<string>(StringComparer.OrdinalIgnoreCase) { pi.Name });
+                        bool susp = Suspended(child.Id);
+                        int rn = Labs.ResumeAll();
+                        bool run2 = !Suspended(child.Id) && !child.HasExited;
+                        P(sn == 1 && susp && rn == 1 && run2 && Kit.Get("lab.suspend.pids", "") == "", "실험실 · 앱 일시 정지 → 다시 움직임 (ping)");
+                    }
                 }
                 finally { try { child.Kill(); } catch { } }
+
+                // 1.1: 타이머 해상도 (이 시험 프로세스의 요청만, 끝나면 풀림)
+                double t0 = Labs.TimerMs(); Labs.TimerOn(); double t1 = Labs.TimerMs(); bool act = Labs.TimerActive; Labs.TimerOff();
+                P(act && !Labs.TimerActive && t1 > 0 && t1 <= 0.55, I18n.F("실험실 · 타이머 해상도 요청 {0}ms → {1}ms → 해제", t0, t1));
+
+                // 1.1: 게임 기록
+                Sessions.MinSeconds = 0;
+                Sessions.Update(new Dictionary<string, long> { ["TestGame"] = 123L << 20 }, null);
+                bool act2 = Sessions.Active.Any(x => x.Name == "TestGame");
+                Thread.Sleep(50);
+                Sessions.Update(new Dictionary<string, long> { ["TestGame"] = 456L << 20 }, null);
+                Sessions.EndAll();
+                var last = Sessions.Recent.LastOrDefault();
+                P(act2 && last != null && last.Name == "TestGame" && last.Peak == 456L << 20 && !Sessions.Active.Any() && Session.Parse(last.ToString())?.Peak == last.Peak, "게임 기록: 시작 · 최대 메모리 · 끝 · 저장 형식");
+                Sessions.MinSeconds = 30;
+
+                // 1.1: 그래픽 설정 값 만들기 (레지스트리는 건드리지 않음)
+                string f = Gfx.FsoFlag;
+                P(Gfx.WithGpu("GpuPreference=1;SwapEffectUpgradeEnable=1;", true) == "GpuPreference=2;SwapEffectUpgradeEnable=1;" && Gfx.WithGpu("GpuPreference=2;", false) == null && Gfx.WithGpu(null, true) == "GpuPreference=2;"
+                  && Gfx.WithFlag("~ HIGHDPIAWARE", f, true) == "~ HIGHDPIAWARE " + f && Gfx.WithFlag("~ HIGHDPIAWARE " + f, f, false) == "~ HIGHDPIAWARE" && Gfx.WithFlag("~ " + f, f, false) == null,
+                  "게임별 그래픽 설정 값 (고성능 GPU · 전체 화면 최적화) 넣기 · 빼기");
+
+                // 1.1: 프로필 형식 (옛 6칸 · 새 10칸)
+                var old = Profile.Parse("a.exe	high	0	1	1	0");
+                var nw = Profile.Parse(new Profile { Exe = "b.exe", Prio = "", Calm = true, Gpu = true, NoFso = true, Path = @"C:\Games\b.exe" }.ToString());
+                P(old != null && !old.Calm && old.Path == null && nw != null && nw.Calm && nw.Gpu && nw.NoFso && nw.Path == @"C:\Games\b.exe" && nw.Prio == "", "게임 프로필 저장 형식 (옛 형식 읽기 포함)");
+
+                // 1.1: 내보내기 → 읽기 (가져오기는 하지 않음)
+                string ex = Path.Combine(Path.GetTempPath(), "goptinow-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".gopti.json");
+                try { Transfer.Export(ex); var b = Transfer.Read(ex); P(b.Profiles.Count == Game.Profiles.Count && b.Rules.Count == Procs.Rules.Count, I18n.F("설정 내보내기 → 다시 읽기 (프로필 {0}개 · 규칙 {1}개)", b.Profiles.Count, b.Rules.Count)); }
+                finally { try { File.Delete(ex); } catch { } }
+
+                // 1.1: 대기 메모리 관리 판단 · 전체 화면 판단
+                P(Labs.IslcShould(new MemStatus { Standby = 2L << 30, Free = 512L << 20 }) && !Labs.IslcShould(new MemStatus { Standby = 2L << 30, Free = 2L << 30 }) && !Labs.IslcShould(new MemStatus { Standby = -1, Free = -1 }), "실험실 · 게임 중 대기 메모리 관리 판단");
+                P(!Labs.IsFullscreen(IntPtr.Zero), "실험실 · 전체 화면 판단 (창 없음 → 아님)");
 
                 var s = Mem.Status(); var ps = Procs.Snapshot();
                 P(s.Total > 0 && s.Available > 0 && ps.Count > 10, I18n.F("메모리 읽기: {0} / {1}, 프로세스 {2}개", Kit.Size(s.InUse), Kit.Size(s.Total), ps.Count));
