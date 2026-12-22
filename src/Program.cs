@@ -18,6 +18,8 @@ namespace GOptiNow
             {
                 Name = "GOptiNow", Repo = "kgy9948/GOptiNow", Brand = Color.FromArgb(0x3B, 0x4F, 0xF0),
                 DescKo = "게임 최적화 · 메모리 관리", DescEn = "Game optimization and memory management",
+                UpdateKo = "게임 중이라면 끝낸 뒤 업데이트하세요. 설치하는 동안 게임 최적화가 잠깐 멈춥니다.",
+                UpdateEn = "If you are in a game, finish it first. Game optimization pauses while this installs.",
                 NeedsAdmin = true, ExtraThemes = false, Cli = true,
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
