@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.1 (2026-12-22) — 깜빡임 · 끊김 고침 · Flicker fixes
+- **페이지를 바꿀 때 깜빡이던 것 고침**: 예전에는 덜 그려진 화면이 최대 0.1초 동안 조각조각 보였습니다. 이제 다 그린 뒤 한 번에 바뀝니다
+- **창이 사라졌다 나타나지 않음**: 테마 · 언어 · 모니터 배율이 바뀔 때 새 창을 다 그린 뒤 바꿔 끼웁니다. 알림 영역에 있거나 최소화한 창은 저절로 튀어나오지 않고, 다른 프로그램(게임)을 쓰는 중이면 포커스를 가져오지 않으며, 최대화한 창은 그대로 최대화됩니다
+- 게임 전체 화면 전환처럼 배율이 잠깐 바뀔 때 여러 번 다시 그리지 않음 · 같은 페이지를 다시 그려도 보던 자리 유지
+- **알림 영역 아이콘이 없어졌다 생기지 않음**: 탐색기가 다시 시작되거나 화면 배율이 바뀌어도 아이콘을 다시 넣고 (관리자 권한으로 켠 경우 포함), 끝낼 때 남는 유령 아이콘을 지웁니다
+- 창을 열고 닫을 때마다 알림 영역 아이콘을 껐다 켜던 것을 없앰 — '알림 영역에서 계속' 이 켜져 있으면 늘 보입니다
+
+---
+- **No more flicker when switching pages**: half-drawn pages used to show for up to 0.1 s; the new page now appears all at once
+- **The window no longer vanishes and comes back** when the theme, language or monitor scale changes. Hidden or minimized windows stay put, focus is not taken from the app or game you are using, and maximized windows stay maximized
+- Brief scale changes (a game going full screen) no longer redraw the window several times; refreshing a page keeps your scroll position
+- **The notification area icon stays**: it is put back when Explorer restarts or the scale changes (also when running as administrator), and no ghost icon is left after exit
+- The icon is no longer toggled each time the window opens or closes; it stays visible while 'keep running in the notification area' is on
+
 ## 1.3.0 (2026-12-18) — 처음 설정 · Initial setup
 - 새 기능: **처음 설정** — 처음 켤 때 한 번 뜨는 5단계 안내: ① 모양(테마 자동 · 심플 라이트 · 심플 다크, 언어 자동 · 한국어 · English) → ② 시작(Windows 로그인 때 알림 영역에서 시작 · 창을 닫으면 알림 영역에서 계속 · 업데이트 자동 확인 · 자동 설치) → ③ 게임 · 메모리(첫 게임 프로필 · 자동 정리 프리셋 · 메모리 경고 · 권장 최적화 한 번에 적용) → ④ 실험실(켜고 끄는 즉시, ⚠ 시스템 설정은 원래의 경고 창을 거침) → ⑤ 끝(이번에 바꾼 것 요약)
   - 모든 단계 '건너뛰기', '나중에 하기' · Esc 로 바로 닫기. 보이는 값이 지금 설정이라 그대로 넘기면 아무것도 바뀌지 않음 (권장 최적화는 기본 꺼짐, 고르면 목록을 한 번 더 보여 줌)

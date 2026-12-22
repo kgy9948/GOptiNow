@@ -75,7 +75,7 @@ namespace GOptiNow
         static MainForm _inst;   // 지금 창 (한 번도 보인 적 없으면 Application.OpenForms 에 없음)
         /// <summary>(개발) 화면 밖 캡처: 띄워도 다른 창의 포커스를 뺏지 않음</summary>
         public static bool NoActivate;
-        protected override bool ShowWithoutActivation => NoActivate;
+        protected override bool ShowWithoutActivation => NoActivate || base.ShowWithoutActivation;
 
         public MainForm() : base(1120, 760)
         {
@@ -130,10 +130,12 @@ namespace GOptiNow
 
         // ── 알림 영역 ──
         static bool TrayOn => Kit.GetBool("tray", true);
+        /// <summary>알림 영역 아이콘은 '계속 실행' 을 켜 두면 늘 보임 (창을 열고 닫을 때마다 사라졌다 생기지 않게)</summary>
+        internal static void SyncTray(bool windowOpen = true) { if (_tray != null && !DevShot.On) _tray.Visible = TrayOn || !windowOpen; }
         void SetupTray()
         {
             if (_tray != null) return;
-            _tray = new NotifyIcon { Icon = Icon, Text = "GOptiNow", Visible = false };
+            _tray = new NotifyIcon { Icon = Icon, Text = "GOptiNow", Visible = false }; NoFlicker.KeepTrayIcon(_tray); SyncTray();
             var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
             m.Items.Add(I18n.T("열기"), null, (s, e) => ShowMain());
             m.Items.Add(I18n.T("메모리 지금 정리"), null, (s, e) => Task.Run(() => Mem.Clean(true, true, true, false, false, false)));
@@ -143,7 +145,7 @@ namespace GOptiNow
             _tray.DoubleClick += (s, e) => ShowMain();
         }
         // --tray 로 시작해 한 번도 보인 적 없는 창은 Application.OpenForms 에 없으므로 _inst 로 찾음
-        internal static void ShowMain() { var f = _inst != null && !_inst.IsDisposed ? _inst : Application.OpenForms.OfType<MainForm>().FirstOrDefault(); if (f == null) return; f.Show(); f.WindowState = FormWindowState.Normal; f.Activate(); _tray.Visible = false; }
+        internal static void ShowMain() { var f = _inst != null && !_inst.IsDisposed ? _inst : Application.OpenForms.OfType<MainForm>().FirstOrDefault(); if (f == null) return; f.Show(); f.WindowState = FormWindowState.Normal; f.Activate(); SyncTray(); }
         internal static void ExitApp()
         {
             _exit = true; _tray.Visible = false; Game.EndBoost();
@@ -179,7 +181,7 @@ namespace GOptiNow
                     {
                         bool was = _tray.Visible; _tray.Icon = Icon; _tray.Visible = true;
                         _tray.ShowBalloonTip(8000, I18n.T("메모리 경고"), msg, ToolTipIcon.Warning);
-                        if (!was) { var tm = new Timer { Interval = 12000 }; tm.Tick += (s, e) => { tm.Dispose(); if (Visible) _tray.Visible = false; }; tm.Start(); }
+                        if (!was) { var tm = new Timer { Interval = 12000 }; tm.Tick += (s, e) => { tm.Dispose(); if (Visible) SyncTray(); }; tm.Start(); }
                     }
                 }));
             }
@@ -787,7 +789,7 @@ namespace GOptiNow
         {
             var c = new TCard("알림 영역", "게임 프로필 · 자동 정리 프리셋 · 제한 규칙 · 메모리 경고는 GOptiNow 가 켜져 있을 때만 동작합니다");
             var tr = new TCheck("창을 닫으면 알림 영역에서 계속 실행 (프로필 · 프리셋 · 규칙 · 경고가 있을 때)") { Checked = TrayOn };
-            tr.CheckedChanged += (s, e) => Kit.Set("tray", tr.Checked);
+            tr.CheckedChanged += (s, e) => { Kit.Set("tray", tr.Checked); SyncTray(); };
             Full(c, tr);
             var al = new TCheck("메모리 경고 — 사용률이 기준을 넘거나 커밋이 한도에 가까우면 알림") { Checked = Alerts.On };
             var opts = Alerts.Choices.Contains(Alerts.Percent) ? Alerts.Choices : Alerts.Choices.Concat(new[] { Alerts.Percent }).OrderBy(x => x).ToArray();

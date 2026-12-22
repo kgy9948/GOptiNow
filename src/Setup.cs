@@ -335,7 +335,7 @@ namespace GOptiNow
                 bool hid2 = !m2.Visible;
                 m.MarkRebuilding(); m.Close(); m.Dispose();
                 MainForm.ShowMain(); Pump(500);
-                P(hid && hid2 && m2.Visible && m2.Page != null && !m2.TrayShown, "--tray: 창 없이 알림 영역 아이콘으로 시작 · 숨은 채 다시 만들어도 숨김 · 알림 영역 '열기' → 첫 페이지" + (hid && hid2 && m2.Visible && m2.Page != null ? "" : " [" + hid + " " + hid2 + " " + m2.Visible + " " + m2.Page + "]"));
+                P(hid && hid2 && m2.Visible && m2.Page != null && m2.TrayShown == Kit.GetBool("tray", true), "--tray: 창 없이 알림 영역 아이콘으로 시작 · 숨은 채 다시 만들어도 숨김 · 알림 영역 '열기' → 첫 페이지" + (hid && hid2 && m2.Visible && m2.Page != null ? "" : " [" + hid + " " + hid2 + " " + m2.Visible + " " + m2.Page + "]"));
                 m2.MarkRebuilding(); m2.Close(); m2.Dispose(); Pump(100);
                 MainForm.StartHidden = true;
                 var m3 = new MainForm { StartPosition = FormStartPosition.Manual, Location = Off };
@@ -560,7 +560,7 @@ namespace GOptiNow
                     if (err != null) Dialogs.Error(this, I18n.T("Windows 로그인 때 자동 실행을 바꾸지 못했습니다.") + "\n\n" + err);
                     else Log(I18n.T(auto.Checked ? "Windows 로그인 때 알림 영역에서 시작: 켬" : "Windows 로그인 때 알림 영역에서 시작: 끔"));
                 }
-                if (tray.Checked != tr0) { Kit.Set("tray", tray.Checked); Log(I18n.T(tray.Checked ? "창을 닫으면 알림 영역에서 계속: 켬" : "창을 닫으면 알림 영역에서 계속: 끔")); }
+                if (tray.Checked != tr0) { Kit.Set("tray", tray.Checked); MainForm.SyncTray(); Log(I18n.T(tray.Checked ? "창을 닫으면 알림 영역에서 계속: 켬" : "창을 닫으면 알림 영역에서 계속: 끔")); }
                 if (ua.Checked != ua0) { Kit.Set("update.auto", ua.Checked); Log(I18n.T(ua.Checked ? "업데이트 자동 확인: 켬" : "업데이트 자동 확인: 끔")); }
                 if (ui.Checked != ui0) { Kit.Set("update.install", ui.Checked); Log(I18n.T(ui.Checked ? "창을 닫을 때 자동 설치: 켬" : "창을 닫을 때 자동 설치: 끔")); }
             };
