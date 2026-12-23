@@ -83,17 +83,17 @@ namespace GOptiNow
             var prev = _inst;
             if (prev != null && !prev.IsDisposed && !prev.Visible) StartHidden = true;
             _inst = this;
-            AddPage("home", "한눈에", "", BuildHome);
-            AddPage("user", "일반", "", f => BuildTweaks(f, "user"));
-            AddPage("system", "시스템", "", f => BuildTweaks(f, "system"));
-            AddPage("security", "보안 · UAC", "", f => BuildTweaks(f, "security"));
-            AddFillPage("procs", "프로세스", "", BuildProcs);
-            AddPage("profiles", "게임 프로필", "", BuildProfiles);
-            AddPage("memory", "메모리", "", BuildMemory);
-            AddPage("limits", "메모리 제한", "", BuildLimits);
+            AddPage("home", "한눈에", "\uE9D9", BuildHome);
+            AddPage("user", "일반", "\uE77B", f => BuildTweaks(f, "user"));
+            AddPage("system", "시스템", "\uE770", f => BuildTweaks(f, "system"));
+            AddPage("security", "보안 · UAC", "\uEA18", f => BuildTweaks(f, "security"));
+            AddFillPage("procs", "프로세스", "\uE9F5", BuildProcs);
+            AddPage("profiles", "게임 프로필", "\uE7FC", BuildProfiles);
+            AddPage("memory", "메모리", "\uE950", BuildMemory);
+            AddPage("limits", "메모리 제한", "\uE9E9", BuildLimits);
             ExtraSettings = BuildMore;
             AddSettingsPage();
-            AddPage("labs", "실험실", "", BuildLabs);
+            AddPage("labs", "실험실", "\uE9CA", BuildLabs);
             Monitor.Updated += OnSample;
             Alerts.Fired += OnAlert;
             Game.Started += OnGame;
@@ -219,7 +219,7 @@ namespace GOptiNow
             applyRec.Enabled = rec.Any(x => !x.IsOn); revertAll.Enabled = bk > 0;
             applyRec.Click += (s, e) => ApplyMany(rec.Where(x => !x.IsOn).ToList());
             revertAll.Click += (s, e) => RevertAllUi();
-            Full(opt, L.Row(applyRec, revertAll));
+            Full(opt, Actions(applyRec, revertAll));
             Full(opt, Sub("권장 = 효과가 확인됐고 위험이 낮은 항목입니다. '효과 논란' · '위험 높음' 항목은 포함하지 않고, 각 영역 페이지에서 직접 고를 수 있습니다. 바꾸기 전 값은 모두 백업되어 언제든 되돌릴 수 있습니다."));
             f.Controls.Add(opt);
 
@@ -330,13 +330,13 @@ namespace GOptiNow
                 RefreshPage();
                 if (fails.Count > 0) Banner(string.Join(" / ", fails), ("닫기", () => Banner(null), false));
             };
-            Full(bar, L.Row(a, r, L.Text(I18n.F("권장 · 바꿀 수 있음 {0}개 · 백업 {1}개", rec.Count, bks.Count), true)));
-            f.Controls.Add(bar);
+            Full(bar, Actions(a, r, L.Text(I18n.F("권장 · 바꿀 수 있음 {0}개 · 백업 {1}개", rec.Count, bks.Count), true)));
+            f.Controls.Add(bar); if (t.Claude) bar.Visible = false;   // 단추는 아래 막대에 있으므로 빈 절을 남기지 않음
 
             void Section(string title, IEnumerable<Tweak> xs)
             {
                 var l = xs.ToList(); if (l.Count == 0) return;
-                f.Controls.Add(new Label { Text = I18n.T(title), AutoSize = true, Font = t.Bold, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(10), 0, T.Dpi(6)) });
+                f.Controls.Add(new Label { Text = I18n.T(title), AutoSize = true, Tag = "full", Font = t.Claude ? t.Lead : t.Bold, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(10), 0, T.Dpi(6)) });
                 foreach (var x in l) f.Controls.Add(TweakCard(x));
             }
             Section("권장", items.Where(x => x.Rec && !x.Unsure));
@@ -683,7 +683,7 @@ namespace GOptiNow
             var clean = new TCard("정리", Kit.IsAdmin ? "쓰지 않는 메모리를 비워 사용 가능 메모리를 늘립니다" : "관리자 권한이 필요합니다");
             var b1 = new TButton("가볍게", BtnKind.Normal, ""); var b2 = new TButton("대기 메모리 비우기", BtnKind.Normal, ""); var b3 = new TButton("모두 정리", BtnKind.Primary, "");
             var res = L.Text("", true);
-            Full(clean, L.Row(b1, b2, b3)); Full(clean, res);
+            Full(clean, Actions(b1, b2, b3)); Full(clean, res);
             Full(clean, Sub("가볍게: 우선순위가 낮은 대기 메모리만 · 대기 메모리 비우기: 캐시해 둔 파일 데이터 전부 · 모두 정리: 작업 집합 · 수정된 메모리 · 대기 메모리 · 같은 페이지 합치기 (앱이 잠깐 느려질 수 있음)"));
             foreach (var b in new[] { b1, b2, b3 }) b.Enabled = Kit.IsAdmin;
             async void Run(bool ws, bool mod, bool sb, bool low, bool comb)

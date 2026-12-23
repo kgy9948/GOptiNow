@@ -49,7 +49,7 @@ goptinow selftest [--all]      바꾸고 되돌려 원래 값이 돌아오는지
 | LauncherNow 실행 버튼 | O |
 | LauncherNow 관리 · 업데이트 | O · O |
 | 앱 자체 자동 업데이트 | O |
-| 추가 테마 · 클로드 에디션 | X · X |
+| 추가 테마 · 클로드 에디션 | O · O |
 | CLI | O |
 
 ## 빌드
@@ -58,5 +58,7 @@ goptinow selftest [--all]      바꾸고 되돌려 원래 값이 돌아오는지
 
 ## English
 GOptiNow puts the Windows settings that matter for games in one place — General (your account), System (admin) and Security · UAC — with the current value, the recommended value, a risk level and a restart flag for each. Disputed tweaks are shown but stay off unless you choose them; "Apply all recommended" only uses proven, low-risk items. Every original value is backed up and can be reverted per item, per area or all at once. It also sets CPU priority and cores per process, applies game profiles automatically (priority, cores, high-performance power while playing, standby cleanup, optional IFEO), lowers background apps while you play, sets per-game Windows graphics options (high-performance GPU, full-screen optimizations), keeps a game history, exports and imports your settings, starts in the notification area at Windows sign-in if you want (Task Scheduler, off by default), walks you through an initial setup on first start (appearance, startup, games and memory, Labs — every step skippable, re-open it from Settings), has a Labs page of opt-in experiments (including system tuning with a warning, exact backup and 'Revert all'), and includes MemNow's memory tools: composition, cleanup, auto-cleanup presets, limit rules and alerts. Windows 10/11.
+
+Themes: Auto, Simple light/dark, Light Plus / Dark Plus with palettes you can make and share, and Claude Edition light/dark with its own layout.
 
 MIT License · NAMU.LABS

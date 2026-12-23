@@ -193,7 +193,7 @@ namespace GOptiNow
             string keep = Kit.Get("theme", "auto");
             try
             {
-                foreach (var th in new[] { "light", "dark" })
+                foreach (var th in new[] { "light", "dark", "claude-light" })
                 {
                     Kit.Set("theme", th); Kit.ApplyTheme();
                     for (int i = 0; i < SetupWizard.Count; i++)
@@ -407,7 +407,7 @@ namespace GOptiNow
             top.Controls.Add(_bar);
             _mid = new Panel { Dock = DockStyle.Fill, BackColor = t.Window };
             var line = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = t.Border };
-            var bottom = new Panel { Dock = DockStyle.Bottom, Height = T.Fh(32) + T.Dpi(28), BackColor = t.Window, Padding = new Padding(T.Dpi(24), T.Dpi(14), T.Dpi(20), T.Dpi(14)) };
+            var bottom = new Panel { Dock = DockStyle.Bottom, Height = Math.Max(T.Fh(32) + T.Dpi(28), T.Ch(32) + T.Dpi(30)), BackColor = t.Window, Padding = new Padding(T.Dpi(24), T.Dpi(14), T.Dpi(20), T.Dpi(14)) };
             var left = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, WrapContents = false, BackColor = Color.Transparent };
             var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Color.Transparent };
             _later = new KButton("나중에 하기"); _back = new KButton("‹ 이전"); _skip = new KButton("건너뛰기"); _next = new KButton("다음 ›", BtnKind.Primary);
@@ -500,7 +500,7 @@ namespace GOptiNow
         Action BuildLook(FlowLayoutPanel f)
         {
             KitForm.Header(f, I18n.T("모양"), I18n.T("테마와 언어를 고릅니다. '다음' 을 누르면 바로 바뀝니다."));
-            var themes = new[] { "auto", "light", "dark" };
+            var themes = Kit.ThemeChoices;
             string th0 = Kit.Get("theme", "auto"); if (!themes.Contains(th0)) th0 = null;
             var tc = new TCard("테마");
             var thr = themes.Select(k => new KCheck(Kit.ThemeLabel(k), true, "setup.theme") { Checked = k == (th0 ?? "auto") }).ToArray();
