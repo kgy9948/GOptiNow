@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    GOptiNow : 게임 최적화 설정 · 메모리 관리 · 프로세스 우선순위 + CLI
+    GameSup : 게임 최적화 설정 · 메모리 관리 · 프로세스 우선순위 + CLI
     .NET Framework 4.8 (Windows 10/11 기본 내장) → 런타임 설치 없이 실행.  빌드: dotnet build -c Release
   -->
   <PropertyGroup>
@@ -8,16 +8,16 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>GOptiNow</AssemblyName>
+    <AssemblyName>GameSup</AssemblyName>
     <RootNamespace>GOptiNow</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.6.0</Version>
-    <Product>GOptiNow</Product>
+    <Version>1.7.0</Version>
+    <Product>GameSup</Product>
     <Company>NAMU.LABS</Company>
-    <AssemblyTitle>GOptiNow</AssemblyTitle>
+    <AssemblyTitle>GameSup</AssemblyTitle>
     <Description>Game optimization settings, memory management and process priority</Description>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
@@ -29,6 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Management" />

@@ -21,7 +21,7 @@ namespace GOptiNow
             "system", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "svchost", "fontdrvhost", "dwm", "memory compression",
             "explorer", "sihost", "ctfmon", "textinputhost", "shellexperiencehost", "startmenuexperiencehost", "searchhost", "searchapp", "runtimebroker",
             "applicationframehost", "audiodg", "taskmgr", "conhost", "dllhost", "lockapp", "securityhealthsystray",
-            "goptinow", "launchernow",
+            "gamesup", "goptinow", "nowdock", "launchernow",
             "discord", "teamspeak", "ts3client_win64", "ts3client_win32", "mumble", "obs64", "obs32", "rtss", "msiafterburner", "nvcontainer", "nvidia share", "steam",
         }, StringComparer.OrdinalIgnoreCase);
 
@@ -213,7 +213,7 @@ namespace GOptiNow
         {
             var set = new Dictionary<string, object>();
             foreach (var k in Keys) { var v = Kit.GetRaw(k); if (v != null) set[k] = v; }
-            var o = MiniJson.O("app", "GOptiNow", "version", Kit.Version, "exported", DateTime.Now.ToString("o"),
+            var o = MiniJson.O("app", "GameSup", "version", Kit.Version, "exported", DateTime.Now.ToString("o"),
                 "profiles", Game.Profiles.Select(p => (object)p.ToString()).ToList(),
                 "rules", Procs.Rules.Select(r => (object)r.ToString()).ToList(),
                 "settings", set);
@@ -226,7 +226,7 @@ namespace GOptiNow
         public static Bundle Read(string file)
         {
             var o = MiniJson.Parse(File.ReadAllText(file, Encoding.UTF8));
-            if (MiniJson.Str(o, "app") != "GOptiNow") throw new InvalidDataException(I18n.T("GOptiNow 에서 내보낸 파일이 아닙니다."));
+            if (MiniJson.Str(o, "app") != "GameSup" && MiniJson.Str(o, "app") != "GOptiNow") throw new InvalidDataException(I18n.T("GameSup 에서 내보낸 파일이 아닙니다."));
             var b = new Bundle();
             foreach (var x in MiniJson.Arr(MiniJson.Get(o, "profiles")) ?? new List<object>()) { var p = Profile.Parse(x as string ?? ""); if (p != null) b.Profiles.Add(p); }
             foreach (var x in MiniJson.Arr(MiniJson.Get(o, "rules")) ?? new List<object>()) { var r = Rule.Parse(x as string ?? ""); if (r != null) b.Rules.Add(r); }
@@ -382,8 +382,8 @@ namespace GOptiNow
         {
             "explorer", "chrome", "msedge", "firefox", "whale", "opera", "brave", "vivaldi", "iexplore", "msedgewebview2",
             "vlc", "potplayermini64", "potplayermini", "potplayer", "mpc-hc64", "mpc-hc", "mpc-be64", "mpc-be", "wmplayer", "video.ui", "microsoft.media.player", "mpv", "kmplayer", "gomplayer",
-            "applicationframehost", "powerpnt", "acrord32", "acrobat", "obs64", "goptinow", "lockapp", "searchhost", "shellexperiencehost", "textinputhost", "startmenuexperiencehost",
-            "dwm", "mstsc", "vmconnect", "vmware", "virtualboxvm", "zoom", "teams", "ms-teams", "discord", "steamwebhelper", "code", "windowsterminal", "remotenow", "devenv", "unity", "blender",
+            "applicationframehost", "powerpnt", "acrord32", "acrobat", "obs64", "gamesup", "goptinow", "lockapp", "searchhost", "shellexperiencehost", "textinputhost", "startmenuexperiencehost",
+            "dwm", "mstsc", "vmconnect", "vmware", "virtualboxvm", "zoom", "teams", "ms-teams", "discord", "steamwebhelper", "code", "windowsterminal", "farhand", "remotenow", "devenv", "unity", "blender",
         }, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>창이 자기 모니터를 꽉 채우는지 (전체 화면 · 테두리 없는 창)</summary>

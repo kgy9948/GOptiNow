@@ -135,7 +135,7 @@ namespace GOptiNow
         void SetupTray()
         {
             if (_tray != null) return;
-            _tray = new NotifyIcon { Icon = Icon, Text = "GOptiNow", Visible = false }; NoFlicker.KeepTrayIcon(_tray); SyncTray();
+            _tray = new NotifyIcon { Icon = Icon, Text = "GameSup", Visible = false }; NoFlicker.KeepTrayIcon(_tray); SyncTray();
             var m = new ContextMenuStrip { Renderer = new TMenuRenderer() };
             m.Items.Add(I18n.T("열기"), null, (s, e) => ShowMain());
             m.Items.Add(I18n.T("메모리 지금 정리"), null, (s, e) => Task.Run(() => Mem.Clean(true, true, true, false, false, false)));
@@ -162,7 +162,7 @@ namespace GOptiNow
             {
                 e.Cancel = true; Hide();
                 _tray.Icon = Icon; _tray.Visible = true;
-                if (!Kit.GetBool("tray.told", false)) { Kit.Set("tray.told", true); _tray.ShowBalloonTip(4000, "GOptiNow", I18n.T("알림 영역에서 게임 프로필 · 자동 정리 · 경고를 계속합니다. 끝내려면 아이콘을 오른쪽 클릭하세요."), ToolTipIcon.Info); }
+                if (!Kit.GetBool("tray.told", false)) { Kit.Set("tray.told", true); _tray.ShowBalloonTip(4000, "GameSup", I18n.T("알림 영역에서 게임 프로필 · 자동 정리 · 경고를 계속합니다. 끝내려면 아이콘을 오른쪽 클릭하세요."), ToolTipIcon.Info); }
             }
             else if (!e.Cancel) Game.EndBoost();
             base.OnFormClosing(e);
@@ -362,7 +362,7 @@ namespace GOptiNow
             {
                 if (!on) { var b = new TButton(x.Rec && !x.Unsure ? "적용" : "바꾸기", x.Rec && !x.Unsure ? BtnKind.Primary : BtnKind.Normal, ""); b.Enabled = can; b.Click += (s, e) => ApplyOne(x); btns.Add(b); }
                 if (bk) { var b = new TButton("되돌리기", BtnKind.Normal, ""); b.Enabled = can; b.Click += (s, e) => RevertOne(x); btns.Add(b); }
-                if (on && !bk) btns.Add(L.Text(I18n.T("이미 이 값입니다 (GOptiNow 가 바꾼 것이 아니라 되돌릴 백업 없음)"), true));
+                if (on && !bk) btns.Add(L.Text(I18n.T("이미 이 값입니다 (GameSup 이 바꾼 것이 아니라 되돌릴 백업 없음)"), true));
             }
             if (x.OpenTarget != null) { var b = new TButton("Windows 설정 열기", BtnKind.Normal, ""); b.Click += (s, e) => Kit.Open(x.OpenTarget); btns.Add(b); }
             if (btns.Count > 0) Full(c, L.Row(btns.ToArray()));
@@ -526,7 +526,7 @@ namespace GOptiNow
         void BuildProfiles(FlowLayoutPanel f)
         {
             var t = T.Cur;
-            Header(f, "게임 프로필", "등록한 게임이 실행되면 GOptiNow 가 자동으로 우선순위 · 코어 · 전원 · 메모리 · 뒤에 있는 앱을 맞추고, 게임이 끝나면 원래대로 되돌립니다.");
+            Header(f, "게임 프로필", "등록한 게임이 실행되면 GameSup 이 자동으로 우선순위 · 코어 · 전원 · 메모리 · 뒤에 있는 앱을 맞추고, 게임이 끝나면 원래대로 되돌립니다.");
             var ed = _edit; _edit = null;
             var add = new TCard(ed != null ? "프로필 고치기" : "새 프로필");
             var exe = new TInput(T.Dpi(260)); exe.Box.Text = ed?.Exe ?? _newExe ?? "";
@@ -550,7 +550,7 @@ namespace GOptiNow
             var calm = new TCheck("게임 중 뒤에 있는 앱 우선순위 낮추기 (끝나면 원래대로)") { Checked = ed?.Calm ?? true };
             var gpu = new TCheck("고성능 GPU 로 실행 (Windows 그래픽 설정)") { Checked = ed?.Gpu ?? false };
             var fso = new TCheck("전체 화면 최적화 끄기 (이 게임만)") { Checked = ed?.NoFso ?? false };
-            var ifeo = new TCheck("Windows 에 우선순위 저장 (IFEO — GOptiNow 가 꺼져 있어도 적용)") { Checked = ed?.Ifeo ?? false };
+            var ifeo = new TCheck("Windows 에 우선순위 저장 (IFEO — GameSup 이 꺼져 있어도 적용)") { Checked = ed?.Ifeo ?? false };
             var ok = new TButton(ed != null ? "고친 내용 저장" : "저장", BtnKind.Primary, "");
             Row(add, "실행 파일", L.Row(exe, browse));
             Full(add, pathL);
@@ -586,7 +586,7 @@ namespace GOptiNow
                 var desc = L.Color_(p.Describe() + (run ? I18n.T("  · 실행 중") : ""), run ? t.Good : t.SubText); desc.MaximumSize = new Size(T.Dpi(400), 0);
                 Full(cur, L.Row(Bold(p.Exe), desc, edit, del));
             }
-            Full(cur, Sub("프로필은 GOptiNow 가 켜져 있을 때 적용됩니다 (창을 닫으면 알림 영역에서 계속). 이미 실행 중인 게임에도 바로 적용됩니다."));
+            Full(cur, Sub("프로필은 GameSup 이 켜져 있을 때 적용됩니다 (창을 닫으면 알림 영역에서 계속). 이미 실행 중인 게임에도 바로 적용됩니다."));
             f.Controls.Add(cur);
 
             // 게임 기록
@@ -612,7 +612,7 @@ namespace GOptiNow
             var warn = new TCard("주의");
             var wl = L.Color_(I18n.T("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요."), t.Warn, true); wl.MaximumSize = new Size(T.Dpi(900), 0);
             Full(warn, wl);
-            Full(warn, Sub("실험 기능은 게임 프로필 게임(또는 자동 감지된 게임)이 실행되는 동안에만 동작하고, 게임이 끝나거나 GOptiNow 를 끝내면 원래대로 돌아갑니다."));
+            Full(warn, Sub("실험 기능은 게임 프로필 게임(또는 자동 감지된 게임)이 실행되는 동안에만 동작하고, 게임이 끝나거나 GameSup 을 끝내면 원래대로 돌아갑니다."));
             Full(warn, Sub("⚠ 표시는 Windows 시스템 설정을 바꾸는 기능입니다. 켤 때 무엇을 바꾸는지 보여 주고, 바꾸기 전 값을 저장해 두었다가 끄면 정확히 되돌립니다. 레지스트리 값은 끌 때까지 유지됩니다."));
             Full(warn, LabsRevertButton());
             f.Controls.Add(warn);
@@ -646,7 +646,7 @@ namespace GOptiNow
                 if (id == "timer")
                 {
                     var now = L.Text("", true);
-                    void Upd() { double ms = Labs.TimerMs(); now.Text = I18n.F("지금 Windows 타이머: {0}ms", ms < 0 ? "?" : ms.ToString("0.###")) + (Labs.TimerActive ? I18n.T(" · GOptiNow 가 요청 중") : ""); }
+                    void Upd() { double ms = Labs.TimerMs(); now.Text = I18n.F("지금 Windows 타이머: {0}ms", ms < 0 ? "?" : ms.ToString("0.###")) + (Labs.TimerActive ? I18n.T(" · GameSup 이 요청 중") : ""); }
                     Upd(); Full(c, now);
                     _live += Upd;
                 }
@@ -656,7 +656,7 @@ namespace GOptiNow
                     try { SendMessage(list.Box.Handle, 0x1501, (IntPtr)1, I18n.T("예: OneDrive.exe, Teams.exe")); } catch { }
                     list.Box.TextChanged += (s, e) => Labs.SuspendList = list.Box.Text;
                     Row(c, "멈출 앱", list);
-                    Full(c, Sub("쉼표로 나눠 적습니다. Windows 핵심 프로세스 · 탐색기 · GOptiNow 는 적어도 멈추지 않습니다."));
+                    Full(c, Sub("쉼표로 나눠 적습니다. Windows 핵심 프로세스 · 탐색기 · GameSup 은 적어도 멈추지 않습니다."));
                     var st = L.Text("", true);
                     void Upd() { st.Text = I18n.F("지금 멈춘 앱: {0}개", Labs.SuspendedCount); }
                     Upd(); Full(c, st); _live += Upd;
@@ -701,7 +701,7 @@ namespace GOptiNow
             b3.Click += (s, e) => Run(true, true, true, false, true);
             f.Controls.Add(clean);
 
-            var pc = new TCard("자동 정리 프리셋", "GOptiNow 가 켜져 있는 동안 (창을 닫아도 알림 영역에서 계속)");
+            var pc = new TCard("자동 정리 프리셋", "GameSup 이 켜져 있는 동안 (창을 닫아도 알림 영역에서 계속)");
             var seg = new TSegment(Presets.Names.Select(I18n.T).ToArray());
             int cur = Array.IndexOf(Presets.Ids, Presets.Current); seg.SelectedIndex = Math.Max(0, cur);
             var pd = L.Text(I18n.T(Presets.Descs[Math.Max(0, cur)]), true, 620);
@@ -746,7 +746,7 @@ namespace GOptiNow
         void BuildLimits(FlowLayoutPanel f)
         {
             var t = T.Cur;
-            Header(f, "메모리 제한", "앱마다 메모리 상한이나 우선순위를 정합니다. GOptiNow 가 켜져 있는 동안 새로 실행되는 프로세스에도 자동으로 적용됩니다.");
+            Header(f, "메모리 제한", "앱마다 메모리 상한이나 우선순위를 정합니다. GameSup 이 켜져 있는 동안 새로 실행되는 프로세스에도 자동으로 적용됩니다.");
             var add = new TCard("새 규칙");
             var exe = new TInput(T.Dpi(240)); exe.Box.Text = _newRuleExe ?? "";
             var mode = new TCombo(T.Dpi(260), I18n.T("작업 집합 상한 (부드럽게)"), I18n.T("커밋 하드 상한 (엄격)"), I18n.T("메모리 우선순위 낮춤"));
@@ -787,7 +787,7 @@ namespace GOptiNow
         // ═══════════ 설정 ═══════════
         void BuildMore(FlowLayoutPanel f)
         {
-            var c = new TCard("알림 영역", "게임 프로필 · 자동 정리 프리셋 · 제한 규칙 · 메모리 경고는 GOptiNow 가 켜져 있을 때만 동작합니다");
+            var c = new TCard("알림 영역", "게임 프로필 · 자동 정리 프리셋 · 제한 규칙 · 메모리 경고는 GameSup 이 켜져 있을 때만 동작합니다");
             var tr = new TCheck("창을 닫으면 알림 영역에서 계속 실행 (프로필 · 프리셋 · 규칙 · 경고가 있을 때)") { Checked = TrayOn };
             tr.CheckedChanged += (s, e) => { Kit.Set("tray", tr.Checked); SyncTray(); };
             Full(c, tr);
@@ -800,7 +800,7 @@ namespace GOptiNow
             pc.SelectedIndexChanged += (s, e) => Alerts.Percent = opts[pc.SelectedIndex];
             Full(c, al);
             Full(c, L.Row(L.Text(I18n.T("기준"), false), pc));
-            var auto = new TCheck("Windows 에 로그인하면 GOptiNow 를 알림 영역에서 시작") { Checked = AutoStart.On, Enabled = Kit.IsAdmin || DevShot.On };
+            var auto = new TCheck("Windows 에 로그인하면 GameSup 을 알림 영역에서 시작") { Checked = AutoStart.On, Enabled = Kit.IsAdmin || DevShot.On };
             auto.CheckedChanged += (s, e) =>
             {
                 if (auto.Checked == AutoStart.On) return;
@@ -808,7 +808,7 @@ namespace GOptiNow
                 if (err != null) { Dialogs.Error(this, I18n.T("Windows 로그인 때 자동 실행을 바꾸지 못했습니다.") + "\n\n" + err); auto.Checked = AutoStart.On; }
             };
             Full(c, auto);
-            Full(c, Sub("자동 실행은 작업 스케줄러의 'GOptiNow' 작업으로 관리자 권한 요청 창 없이 켜지고, 창 없이 알림 영역에서 시작합니다. 끄면 작업을 지웁니다 (GOptiNow 를 지울 때도 지워짐)."));
+            Full(c, Sub("자동 실행은 작업 스케줄러의 'GameSup' 작업으로 관리자 권한 요청 창 없이 켜지고, 창 없이 알림 영역에서 시작합니다. 끄면 작업을 지웁니다 (GameSup 을 지울 때도 지워짐)."));
             f.Controls.Add(c);
 
             var fr = new TCard("처음 설정", "모양 · 시작 · 게임 · 메모리 · 실험실을 차례로 고르는 안내");
@@ -823,7 +823,7 @@ namespace GOptiNow
             var exp = new TButton("설정 내보내기…", BtnKind.Normal, "");
             exp.Click += (s, e) =>
             {
-                using (var d = new SaveFileDialog { Filter = "GOptiNow (*.gopti.json)|*.gopti.json|JSON (*.json)|*.json", FileName = "GOptiNow-" + DateTime.Now.ToString("yyyyMMdd") + ".gopti.json", Title = I18n.T("설정 내보내기") })
+                using (var d = new SaveFileDialog { Filter = "GameSup (*.gopti.json)|*.gopti.json|JSON (*.json)|*.json", FileName = "GameSup-" + DateTime.Now.ToString("yyyyMMdd") + ".gopti.json", Title = I18n.T("설정 내보내기") })
                 {
                     if (d.ShowDialog(this) != DialogResult.OK) return;
                     try { Transfer.Export(d.FileName); Banner(I18n.F("내보냈습니다: 프로필 {0}개 · 규칙 {1}개", Game.Profiles.Count, Procs.Rules.Count), ("위치 열기", () => { Kit.Reveal(d.FileName); Banner(null); }, false), ("닫기", () => Banner(null), false)); }
@@ -833,7 +833,7 @@ namespace GOptiNow
             var imp = new TButton("설정 가져오기…", BtnKind.Normal, "");
             imp.Click += (s, e) =>
             {
-                using (var d = new OpenFileDialog { Filter = "GOptiNow (*.gopti.json;*.json)|*.gopti.json;*.json", Title = I18n.T("설정 가져오기") })
+                using (var d = new OpenFileDialog { Filter = "GameSup (*.gopti.json;*.json)|*.gopti.json;*.json", Title = I18n.T("설정 가져오기") })
                 {
                     if (d.ShowDialog(this) != DialogResult.OK) return;
                     try
@@ -849,12 +849,12 @@ namespace GOptiNow
             };
             Full(b, L.Row(open, rv));
             Full(b, L.Row(exp, imp));
-            Full(b, Sub("GOptiNow 를 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다. 내보내기 파일에는 게임 프로필 · 메모리 제한 규칙 · 자동 정리 프리셋 · 경고 설정이 들어갑니다 (다른 PC 로 옮길 때)."));
+            Full(b, Sub("GameSup 을 지우기 전에 '전부 되돌리기' 를 하면 Windows 가 원래 설정으로 돌아갑니다. 내보내기 파일에는 게임 프로필 · 메모리 제한 규칙 · 자동 정리 프리셋 · 경고 설정이 들어갑니다 (다른 PC 로 옮길 때)."));
             f.Controls.Add(b);
 
             var lc = new TCard("실험실", I18n.F("켜진 실험 기능 {0}개", Labs.ActiveCount));
             Full(lc, LabsRevertButton());
-            Full(lc, Sub("모든 실험 기능을 끄고, 실험 기능이 바꾼 Windows 설정(레지스트리 · 전원 관리 옵션)을 바꾸기 전 값으로 되돌립니다. GOptiNow 를 지우기 전에 누르세요 (설치 프로그램의 '전부 삭제' 도 이것을 먼저 실행합니다)."));
+            Full(lc, Sub("모든 실험 기능을 끄고, 실험 기능이 바꾼 Windows 설정(레지스트리 · 전원 관리 옵션)을 바꾸기 전 값으로 되돌립니다. GameSup 을 지우기 전에 누르세요 (설치 프로그램의 '전부 삭제' 도 이것을 먼저 실행합니다)."));
             f.Controls.Add(lc);
         }
 
@@ -862,7 +862,7 @@ namespace GOptiNow
         internal static bool LabSwitch(IWin32Window owner, string lid, bool on)
         {
             if (on && Labs.SysTouch(lid) && !Dialogs.Confirm(owner, Labs.Warning(lid), "이해했고 켭니다", "취소", true, I18n.T("⚠ 시스템 설정을 바꿉니다"))) return false;
-            if (on && lid == "suspend" && !Dialogs.Confirm(owner, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GOptiNow 가 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) return false;
+            if (on && lid == "suspend" && !Dialogs.Confirm(owner, I18n.T(Labs.Desc(lid)) + "\n\n" + I18n.T("멈춘 앱은 게임이 끝나면 다시 움직입니다. GameSup 이 갑자기 꺼지면 다음에 켤 때 다시 움직입니다. 켤까요?"), "켜기", "취소", true)) return false;
             var err = Labs.Set(lid, on);
             if (err != null) { Dialogs.Error(owner, err); return false; }
             return true;

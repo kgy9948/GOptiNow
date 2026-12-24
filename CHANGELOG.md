@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 (2026-12-25) — 새 이름 GameSup (옛 이름 GOptiNow) · New name: GameSup (formerly GOptiNow)
+- **이름이 GameSup 으로 바뀌었습니다** (옛 이름 GOptiNow). 설정과 기록은 그대로 이어집니다. 업데이트하면 바로 가기 이름도 함께 바뀝니다. 명령줄 이름은 `gamesup` 이고, `goptinow` 도 계속 됩니다
+- 새 아이콘과 새 시작 애니메이션, 새 포인트 색
+- **업데이트한 뒤 다시 켜기** (설정 › 업데이트): 끄면 새 버전으로 바꾸기만 하고 앱을 다시 열지 않습니다
+
+---
+- **The app is now called GameSup** (formerly GOptiNow). Your settings and records carry over, and the shortcuts are renamed when you update. The command is now `gamesup`; `goptinow` keeps working
+- New icon, new startup animation and a new accent colour
+- **Reopen after updating** (Settings › Updates): when off, it only installs the new version and does not open the app again
+
 ## 1.6.0 (2026-12-24) — 새 테마 네 가지 · Four new themes
 - **라이트 플러스 · 다크 플러스**: 미리 만든 색 묶음을 고르거나 색 · 모서리 · 간격을 바꿔 나만의 팔레트로 저장하고, 코드로 주고받을 수 있습니다 (설정 › 화면)
 - **클로드 에디션 라이트 · 다크**: 최적화 항목을 구역마다 선으로 나누고, 권장 적용 · 되돌리기 버튼은 아래에 고정합니다

@@ -103,7 +103,7 @@ namespace GOptiNow
                 Desc = "게임을 하는 동안 Windows 업데이트 설치 · 드라이버 설치 · 일부 백그라운드 작업을 미루고 게임에 CPU 를 먼저 줍니다.",
                 Vals = V(R(CU, GameBar, "AutoGameModeEnabled", 1), R(CU, GameBar, "AllowAutoGameMode", 1)) },
             new Tweak { Id = "gamedvr", Cat = "user", Rec = true, Name = "백그라운드 게임 녹화(Game DVR) 끄기",
-                Desc = "Xbox Game Bar 가 게임 화면을 뒤에서 계속 녹화해 두는 기능을 꺼 프레임 손실을 막습니다. ReNow 같은 다른 녹화 프로그램과는 상관없습니다.",
+                Desc = "Xbox Game Bar 가 게임 화면을 뒤에서 계속 녹화해 두는 기능을 꺼 프레임 손실을 막습니다. Rewynd 같은 다른 녹화 프로그램과는 상관없습니다.",
                 Vals = V(R(CU, GCS, "GameDVR_Enabled", 0), R(CU, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0)) },
             new Tweak { Id = "winopt", Cat = "user", Rec = true, Name = "창 모드 게임 최적화 (Windows 11)", OpenTarget = "ms-settings:display-advancedgraphics",
                 Desc = "창 · 테두리 없는 창 모드로 실행한 DirectX 10/11 게임도 전체 화면처럼 '플립' 방식으로 그려 지연을 줄이고 VRR · 자동 HDR 을 쓸 수 있게 합니다.",

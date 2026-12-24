@@ -44,7 +44,7 @@ namespace GOptiNow
                 : I18n.T("지금 전원 관리 옵션 › 프로세서 전원 관리 › 프로세서 에너지 성능 기본 설정 정책 (PERFEPP · 효율 코어용 PERFEPP1, 전원 연결 시) = 0, 게임이 실행되는 동안만");
             string prob = id == "globaltimer" ? "다른 앱이 높은 타이머 해상도를 요청하면 시스템 전체의 전력 소비가 늘어 노트북 배터리가 빨리 닳을 수 있습니다. 다시 시작해야 적용 · 해제됩니다."
                 : id == "tdr" ? "GPU 가 정말 멈췄을 때 화면이 최대 8초 동안 멈춰 있다가 복구됩니다. 불안정한 오버클럭 문제를 가릴 수 있습니다. 다시 시작해야 적용 · 해제됩니다."
-                : "게임 중 CPU 전력 · 발열 · 팬 소음이 늘어납니다. 노트북은 배터리가 빨리 닳습니다. GOptiNow 가 갑자기 꺼지면 값이 남을 수 있고, 다음에 켤 때 되돌립니다.";
+                : "게임 중 CPU 전력 · 발열 · 팬 소음이 늘어납니다. 노트북은 배터리가 빨리 닳습니다. GameSup 이 갑자기 꺼지면 값이 남을 수 있고, 다음에 켤 때 되돌립니다.";
             string undo = id == "epp" ? "게임이 끝나면 자동으로 원래 값으로 돌아갑니다. 이 기능을 끄거나 '실험실 › 모두 되돌리기' 를 눌러도 됩니다."
                 : "이 기능을 끄거나 '실험실 › 모두 되돌리기' 를 누르면 바꾸기 전 값(없었으면 값 지우기)으로 정확히 돌아갑니다. 다시 시작하면 적용됩니다.";
             return I18n.T("Windows 시스템 설정을 바꿉니다.") + "\n\n" + I18n.T("바꾸는 값") + ": " + what + "\n\n" + I18n.T("생길 수 있는 문제") + ": " + I18n.T(prob) + "\n\n" + I18n.T("되돌리기") + ": " + I18n.T(undo);
@@ -69,7 +69,7 @@ namespace GOptiNow
                 foreach (var r in new[] { GlobalTimer, Tdr }) if (HasBak(r)) l.Add(r.Path + "  ←  " + Kit.Get(BakKey(r), ""));
                 if (EppActive) l.Add("powercfg " + Kit.Get("lab.epp.bak", "") + "  (scheme|PERFEPP|PERFEPP1)");
                 if (l.Count == 0) { if (System.IO.File.Exists(MarkFile)) System.IO.File.Delete(MarkFile); return; }
-                System.IO.File.WriteAllText(MarkFile, "GOptiNow Labs: original values (none = value did not exist). Revert: GOptiNow lab revert\r\n" + string.Join("\r\n", l) + "\r\n", Encoding.UTF8);
+                System.IO.File.WriteAllText(MarkFile, "GameSup Labs: original values (none = value did not exist). Revert: GameSup lab revert\r\n" + string.Join("\r\n", l) + "\r\n", Encoding.UTF8);
             }
             catch { }
         }
@@ -255,7 +255,7 @@ namespace GOptiNow
         /// <summary>자가 시험 (이 PC 의 시스템 값은 바꾸지 않음: 시험 레지스트리 HKCU\Software\NowTest · 시험용 ping 프로세스만)</summary>
         public static void SelfTest(Action<bool, string> P, Action<string> S)
         {
-            const string tk = @"Software\NowTest\GOptiNow";
+            const string tk = @"Software\NowTest\GameSup";
             var CU = RegistryHive.CurrentUser;
             var t = new LabReg { Id = "nowtest", Hive = CU, Key = tk, Name = "Val", Want = 8 };
             try

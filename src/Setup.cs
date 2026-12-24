@@ -17,18 +17,41 @@ using NowKit.UI;
 
 namespace GOptiNow
 {
-    /// <summary>Windows 로그인 때 자동 실행: 작업 스케줄러 'GOptiNow' (가장 높은 권한 → 로그인마다 UAC 창 없음), 인자 --tray.
+    /// <summary>Windows 로그인 때 자동 실행: 작업 스케줄러 'GameSup' (옛 이름 GOptiNow) (가장 높은 권한 → 로그인마다 UAC 창 없음), 인자 --tray.
     /// 설치 프로그램은 GOptiNow 를 지울 때 같은 이름의 작업도 지운다.</summary>
     public static class AutoStart
     {
-        public const string TaskName = "GOptiNow";
+        public const string TaskName = "GameSup", OldTask = "GOptiNow";
         static bool? _on;
-        public static bool On => _on ?? (_on = Kit.Run("schtasks.exe", "/Query /TN \"" + TaskName + "\"", 10000) == 0).Value;
+        public static bool On => _on ?? (_on = Has(TaskName) || Has(OldTask)).Value;
+        static bool Has(string name) => Kit.Run("schtasks.exe", "/Query /TN \"" + name + "\"", 10000) == 0;
+
+        /// <summary>옛 이름의 작업이 우리 앱(없어진 옛 exe 또는 이 폴더의 exe)을 부르면 사용자 · 조건 · 켜짐은 그대로 새 이름으로 옮김. 따로 둔 다른 복사본의 것이면 건드리지 않음</summary>
+        public static void Adopt()
+        {
+            try
+            {
+                dynamic svc = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")); svc.Connect();
+                dynamic root = svc.GetFolder("\\"), def; bool on;
+                try { dynamic t = root.GetTask(OldTask); def = t.Definition; on = t.Enabled; } catch { return; }   // 없음
+                dynamic act = def.Actions[1]; if ((int)act.Type != 0) return;
+                string was = Environment.ExpandEnvironmentVariables((string)act.Path).Trim().Trim('"');
+                if (!string.Equals(Path.GetFileName(was), OldTask + ".exe", StringComparison.OrdinalIgnoreCase)) return;
+                if (File.Exists(was) && !string.Equals(Path.GetDirectoryName(Path.GetFullPath(was)), Kit.ExeDir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+                if (!Has(TaskName))
+                {
+                    act.Path = Kit.ExePath; def.Settings.Enabled = on;
+                    root.RegisterTaskDefinition(TaskName, def, 6, null, null, 3);   // 만들거나 고침 · 로그인한 사용자로
+                }
+                root.DeleteTask(OldTask, 0); _on = null; Kit.Log("자동 실행 작업을 새 이름으로 옮김");
+            }
+            catch (Exception ex) { Kit.Log("자동 실행 작업을 옮기지 못함: " + ex.Message); }
+        }
 
         public static string Xml(string user, string exe) =>
             "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n" +
             "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n" +
-            "  <RegistrationInfo><Description>GOptiNow — game profiles, auto cleanup and memory alerts in the notification area</Description></RegistrationInfo>\n" +
+            "  <RegistrationInfo><Description>GameSup — game profiles, auto cleanup and memory alerts in the notification area</Description></RegistrationInfo>\n" +
             "  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + SecurityElement.Escape(user) + "</UserId><Delay>PT10S</Delay></LogonTrigger></Triggers>\n" +
             "  <Principals><Principal id=\"Author\"><UserId>" + SecurityElement.Escape(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>\n" +
             "  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>" +
@@ -45,11 +68,12 @@ namespace GOptiNow
             string output; int code;
             if (on)
             {
-                var f = Path.Combine(Path.GetTempPath(), "GOptiNow-task-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".xml");
+                var f = Path.Combine(Path.GetTempPath(), "GameSup-task-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".xml");
                 try
                 {
                     File.WriteAllText(f, Xml(Environment.UserDomainName + "\\" + Environment.UserName, Kit.ExePath), System.Text.Encoding.Unicode);
                     code = Kit.Run("schtasks.exe", "/Create /TN \"" + TaskName + "\" /XML \"" + f + "\" /F", out output, 20000);
+                    if (code == 0 && Has(OldTask)) Kit.Run("schtasks.exe", "/Delete /TN \"" + OldTask + "\" /F", 20000);
                 }
                 finally { try { File.Delete(f); } catch { } }
             }
@@ -57,7 +81,8 @@ namespace GOptiNow
             {
                 if (!On) return null;
                 _on = null;
-                code = Kit.Run("schtasks.exe", "/Delete /TN \"" + TaskName + "\" /F", out output, 20000);
+                code = 0; output = "";
+                foreach (var n in new[] { TaskName, OldTask }) if (Has(n)) { int c = Kit.Run("schtasks.exe", "/Delete /TN \"" + n + "\" /F", out var o, 20000); if (c != 0) { code = c; output = o; } }
             }
             _on = null;
             Kit.Log("자동 실행 " + (on ? "켬" : "끔") + ": schtasks " + code);
@@ -318,9 +343,9 @@ namespace GOptiNow
                 w3.Close(); w3.Dispose();
 
                 // 8) 자동 실행 작업 XML (작업은 만들지 않음 — 형식만)
-                var xd = new System.Xml.XmlDocument(); xd.LoadXml(AutoStart.Xml(@"PC\user&<x>", @"C:\Games & Apps\GOptiNow.exe").Replace("encoding=\"UTF-16\"", ""));
+                var xd = new System.Xml.XmlDocument(); xd.LoadXml(AutoStart.Xml(@"PC\user&<x>", @"C:\Games & Apps\GameSup.exe").Replace("encoding=\"UTF-16\"", ""));
                 var ns = new System.Xml.XmlNamespaceManager(xd.NameTable); ns.AddNamespace("t", "http://schemas.microsoft.com/windows/2004/02/mit/task");
-                P(xd.SelectSingleNode("//t:Exec/t:Command", ns)?.InnerText == @"C:\Games & Apps\GOptiNow.exe" && xd.SelectSingleNode("//t:Exec/t:Arguments", ns)?.InnerText == "--tray"
+                P(xd.SelectSingleNode("//t:Exec/t:Command", ns)?.InnerText == @"C:\Games & Apps\GameSup.exe" && xd.SelectSingleNode("//t:Exec/t:Arguments", ns)?.InnerText == "--tray"
                   && xd.SelectSingleNode("//t:Principal/t:RunLevel", ns)?.InnerText == "HighestAvailable" && xd.SelectSingleNode("//t:LogonTrigger/t:UserId", ns)?.InnerText == @"PC\user&<x>",
                   "자동 실행 작업 XML: 로그인 때 · 가장 높은 권한 · --tray (특수 문자 이스케이프)");
                 P(!Kit.IsAdmin ? AutoStart.Set(true) != null && !AutoStart.On : true, "자동 실행: 관리자가 아니면 만들지 않음 (작업 없음 확인)");
@@ -538,13 +563,13 @@ namespace GOptiNow
             bool admin = Kit.IsAdmin || DevShot.On;
             bool as0 = AutoStart.On, tr0 = Kit.GetBool("tray", true), ua0 = Updater.AutoCheck, ui0 = Updater.AutoInstall;
             var c = new TCard("Windows 시작 · 알림 영역");
-            var auto = new KCheck("Windows 에 로그인하면 GOptiNow 를 알림 영역에서 시작") { Checked = as0, Enabled = admin };
+            var auto = new KCheck("Windows 에 로그인하면 GameSup 을 알림 영역에서 시작") { Checked = as0, Enabled = admin };
             var tray = new KCheck("창을 닫으면 알림 영역에서 계속 실행 (프로필 · 프리셋 · 규칙 · 경고가 있을 때)") { Checked = tr0 };
             KitForm.Full(c, auto);
-            KitForm.Full(c, Sub("작업 스케줄러에 'GOptiNow' 작업을 만들어 관리자 권한으로 켭니다 (로그인할 때마다 권한 요청 창이 뜨지 않음). 창은 열지 않고 알림 영역 아이콘만 둡니다."));
+            KitForm.Full(c, Sub("작업 스케줄러에 'GameSup' 작업을 만들어 관리자 권한으로 켭니다 (로그인할 때마다 권한 요청 창이 뜨지 않음). 창은 열지 않고 알림 영역 아이콘만 둡니다."));
             if (!Kit.IsAdmin && !DevShot.On) KitForm.Full(c, Warn("관리자 권한이 필요합니다."));
             KitForm.Full(c, tray);
-            KitForm.Full(c, Sub("게임 프로필 · 자동 정리 프리셋 · 제한 규칙 · 메모리 경고는 GOptiNow 가 켜져 있을 때만 동작합니다."));
+            KitForm.Full(c, Sub("게임 프로필 · 자동 정리 프리셋 · 제한 규칙 · 메모리 경고는 GameSup 이 켜져 있을 때만 동작합니다."));
             f.Controls.Add(c);
 
             var u = new TCard("업데이트", "GitHub 릴리스에서 새 버전을 확인합니다");
@@ -568,7 +593,7 @@ namespace GOptiNow
 
         Action BuildCore(FlowLayoutPanel f)
         {
-            KitForm.Header(f, I18n.T("게임 · 메모리"), I18n.T("GOptiNow 의 핵심 기능입니다. 보이는 값이 지금 설정이라, 그대로 넘기면 아무것도 바뀌지 않습니다."));
+            KitForm.Header(f, I18n.T("게임 · 메모리"), I18n.T("GameSup 의 핵심 기능입니다. 보이는 값이 지금 설정이라, 그대로 넘기면 아무것도 바뀌지 않습니다."));
             // 첫 게임 프로필
             var gc = new TCard("첫 게임 프로필", "비워 두면 만들지 않습니다");
             var exe = new TInput(T.Dpi(260));
@@ -590,7 +615,7 @@ namespace GOptiNow
 
             // 자동 정리 프리셋
             string pr0 = Presets.Current; int pi0 = Math.Max(0, Array.IndexOf(Presets.Ids, pr0));
-            var pc = new TCard("자동 정리 프리셋", "GOptiNow 가 켜져 있는 동안 (창을 닫아도 알림 영역에서 계속)");
+            var pc = new TCard("자동 정리 프리셋", "GameSup 이 켜져 있는 동안 (창을 닫아도 알림 영역에서 계속)");
             var prs = Presets.Names.Select((n, i) => new KCheck(n, true, "setup.preset") { Checked = i == pi0 }).ToArray();
             var pd = L.Text(I18n.T(Presets.Descs[pi0]), true, 640);
             foreach (var r in prs) r.CheckedChanged += (s, e) => { int i = Array.FindIndex(prs, x => x.Checked); if (i >= 0) pd.Text = I18n.T(Presets.Descs[i]); };
@@ -678,7 +703,7 @@ namespace GOptiNow
 
         void BuildDone(FlowLayoutPanel f)
         {
-            KitForm.Header(f, I18n.T("끝"), I18n.T("준비됐습니다. '시작하기' 를 누르면 GOptiNow 를 씁니다."));
+            KitForm.Header(f, I18n.T("끝"), I18n.T("준비됐습니다. '시작하기' 를 누르면 GameSup 을 씁니다."));
             var lines = new List<string>(_s.Log);
             foreach (var id in Labs.Ids)
                 if (_s.Labs0.TryGetValue(id, out bool was) && Labs.On(id) != was) lines.Add(I18n.T(Labs.On(id) ? "실험 기능 켬" : "실험 기능 끔") + ": " + I18n.T(Labs.Name(id)));

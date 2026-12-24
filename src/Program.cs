@@ -16,13 +16,14 @@ namespace GOptiNow
         {
             Kit.Meta = new AppMeta
             {
-                Name = "GOptiNow", Repo = "kgy9948/GOptiNow", Brand = Color.FromArgb(0x3B, 0x4F, 0xF0),
+                Name = "GameSup", OldNames = new[] { "GOptiNow" }, Repo = "kgy9948/GameSup", Brand = Color.FromArgb(0x14, 0x7A, 0x52), BrandDark = Color.FromArgb(0x1C, 0xAA, 0x72),
                 DescKo = "게임 최적화 · 메모리 관리", DescEn = "Game optimization and memory management",
                 UpdateKo = "게임 중이라면 끝낸 뒤 업데이트하세요. 설치하는 동안 게임 최적화가 잠깐 멈춥니다.",
                 UpdateEn = "If you are in a game, finish it first. Game optimization pauses while this installs.",
-                NeedsAdmin = true, ExtraThemes = false, Cli = true,
+                NeedsAdmin = true, ExtraThemes = false, Cli = true, TrayArg = "--tray",
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
+            if (args.Length > 0 && args[0] == "--take-over") { AutoStart.Adopt(); return 0; }   // 설치 프로그램이 옛 이름을 이어받은 직후 한 번 (관리자)
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { MainForm.Demo(); return new MainForm(); }); return 0; }
             if (args.Length >= 2 && args[0] == "--shot-setup") { Setup.Shots(args); return 0; }   // (개발) 처음 설정 · 설정 페이지를 화면 밖에서 캡처
             if (args.Length >= 2 && args[0] == "--test-setup") return Setup.Test(args);             // (개발) 처음 설정 시험 — 포터블 사본에서만
@@ -30,6 +31,7 @@ namespace GOptiNow
             if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliMain(new[] { "help" });
             if (Kit.ElevateIfNeeded(args)) return 0;
             if (!Kit.SingleInstance()) return 0;
+            if (Kit.IsAdmin) AutoStart.Adopt();
             try { Setup.Init(); } catch (Exception ex) { Kit.Log("처음 설정 판단 실패: " + ex.Message); }
             MainForm.StartHidden = args.Contains("--tray");
             try { Labs.ResumeLeftovers(); } catch { }
@@ -66,7 +68,8 @@ namespace GOptiNow
                     case "import": return ImportCmd(a);
                     case "lab": case "labs": return LabCmd(a);
                     case "selftest": return SelfTest.Run(a);
-                    case "version": Cli.Out("GOptiNow " + Kit.Version); return 0;
+                    case "update": return Updater.Command(a);
+                    case "version": Cli.Out("GameSup " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
                 }
@@ -76,9 +79,9 @@ namespace GOptiNow
 
         static void Help()
         {
-            Cli.Out("GOptiNow " + Kit.Version + " — " + I18n.T("게임 최적화 · 메모리 관리"));
+            Cli.Out("GameSup " + Kit.Version + " — " + I18n.T("게임 최적화 · 메모리 관리"));
             Cli.Out("");
-            Cli.Out(I18n.T("사용법: goptinow <명령> [옵션] [--json] [-q] [-y]"));
+            Cli.Out(I18n.T("사용법: gamesup <명령> [옵션] [--json] [-q] [-y]"));
             Cli.Out("");
             foreach (var (u, d) in new[] {
                 ("status", "최적화 · 메모리 · 게임 프로필 요약"),
@@ -90,7 +93,7 @@ namespace GOptiNow
                 ("top [--n 20]", "메모리를 많이 쓰는 앱"),
                 ("priority <이름|PID> <high|abovenormal|normal|belownormal|idle>", "CPU 우선순위 바꾸기"),
                 ("affinity <이름|PID> <all|no0|0-7,10|0xFF>", "쓸 CPU 코어(선호도) 바꾸기"),
-                ("profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] [--calm] [--gpu] [--fso-off] [--path <전체 경로>] | remove <exe>", "게임 프로필 (GOptiNow 가 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장, --calm 게임 중 뒤에 있는 앱 낮추기, --gpu · --fso-off Windows 그래픽 설정)"),
+                ("profile list | add <exe> [--priority high] [--affinity no0] [--no-power] [--no-clean] [--ifeo] [--calm] [--gpu] [--fso-off] [--path <전체 경로>] | remove <exe>", "게임 프로필 (GameSup 이 켜져 있을 때 자동 적용, --ifeo 는 Windows 에 저장, --calm 게임 중 뒤에 있는 앱 낮추기, --gpu · --fso-off Windows 그래픽 설정)"),
                 ("sessions [--n 20] [--clear]", "게임 기록 (언제 · 얼마나 · 최대 메모리)"),
                 ("export <파일> | import <파일>", "게임 프로필 · 메모리 제한 규칙 · 프리셋 · 경고 설정 내보내기 · 가져오기 (가져오기는 합치기)"),
                 ("lab list | on <id> | off <id> | revert", "실험실 (불안정할 수 있음): timer · suspend · autogame · islc · ecoqos · epp⚠ · globaltimer⚠ · tdr⚠ (⚠ = 시스템 설정 변경, revert = 모두 되돌리기)"),
@@ -137,7 +140,7 @@ namespace GOptiNow
         {
             bool rec = Cli.Flag(a, "--recommended");
             var items = rec ? Tweaks.All.Where(t => t.InRecommended && (!t.Admin || Kit.IsAdmin) && !t.IsOn).ToList() : a.Select(id => Tweaks.Find(id) ?? throw new ArgumentException(I18n.F("없는 항목: {0}", id))).ToList();
-            if (items.Count == 0) { Cli.Out(rec ? "권장 항목이 모두 적용되어 있습니다." : "적용할 항목 id 를 주세요 (goptinow list)."); return rec ? 0 : 2; }
+            if (items.Count == 0) { Cli.Out(rec ? "권장 항목이 모두 적용되어 있습니다." : "적용할 항목 id 를 주세요 (gamesup list)."); return rec ? 0 : 2; }
             if (!rec && items.Any(t => t.Unsure || t.Risk == Risk.High) && !Cli.Yes && !Cli.Confirm(I18n.T("효과 논란 · 위험 높음 항목이 있습니다. 계속할까요?"))) return 4;
             int fail = 0; bool reboot = false;
             foreach (var t in items)
@@ -210,7 +213,7 @@ namespace GOptiNow
 
         static int PriorityCmd(List<string> a)
         {
-            if (a.Count < 2 || Array.IndexOf(Cpu.Ids, a[1].ToLowerInvariant()) < 0) { Cli.Err("사용법: goptinow priority <이름|PID> <high|abovenormal|normal|belownormal|idle>"); return 2; }
+            if (a.Count < 2 || Array.IndexOf(Cpu.Ids, a[1].ToLowerInvariant()) < 0) { Cli.Err("사용법: gamesup priority <이름|PID> <high|abovenormal|normal|belownormal|idle>"); return 2; }
             var hit = Pick(a[0]); if (hit.Count == 0) { Cli.Err(I18n.F("찾지 못했습니다: {0}", a[0])); return 3; }
             int n = hit.Count(p => Cpu.SetPriority(p.Pid, a[1].ToLowerInvariant()));
             Cli.Out(I18n.F("{0}개 중 {1}개 바꿈", hit.Count, n));
@@ -219,7 +222,7 @@ namespace GOptiNow
 
         static int AffinityCmd(List<string> a)
         {
-            if (a.Count < 2) { Cli.Err("사용법: goptinow affinity <이름|PID> <all|no0|0-7,10|0xFF>"); return 2; }
+            if (a.Count < 2) { Cli.Err("사용법: gamesup affinity <이름|PID> <all|no0|0-7,10|0xFF>"); return 2; }
             long m = Cpu.ParseMask(a[1]);
             var hit = Pick(a[0]); if (hit.Count == 0) { Cli.Err(I18n.F("찾지 못했습니다: {0}", a[0])); return 3; }
             int n = hit.Count(p => Cpu.SetAffinity(p.Pid, m));
@@ -270,7 +273,7 @@ namespace GOptiNow
 
         static int ExportCmd(List<string> a)
         {
-            if (a.Count < 1) { Cli.Err("사용법: goptinow export <파일>"); return 2; }
+            if (a.Count < 1) { Cli.Err("사용법: gamesup export <파일>"); return 2; }
             string f = Path.GetFullPath(a[0]);
             Transfer.Export(f);
             Cli.Out(I18n.F("내보냄: {0} (프로필 {1}개 · 규칙 {2}개)", f, Game.Profiles.Count, Procs.Rules.Count));
@@ -279,7 +282,7 @@ namespace GOptiNow
 
         static int ImportCmd(List<string> a)
         {
-            if (a.Count < 1) { Cli.Err("사용법: goptinow import <파일>"); return 2; }
+            if (a.Count < 1) { Cli.Err("사용법: gamesup import <파일>"); return 2; }
             var b = Transfer.Read(a[0]);
             Cli.Out(I18n.F("가져올 것: 프로필 {0}개 · 규칙 {1}개 · 설정 {2}개", b.Profiles.Count, b.Rules.Count, b.Settings.Count));
             if (!Cli.Yes && !Cli.Confirm(I18n.T("같은 실행 파일의 프로필 · 규칙은 바뀝니다. 가져올까요?"))) return 4;
@@ -388,7 +391,7 @@ namespace GOptiNow
 
             Game.NoSave = true; Sessions.NoSave = true;   // 시험 중에는 프로필 · 게임 기록 파일을 쓰지 않음
             var real = Tweaks.Backup.Keys.ToList();   // 사용자가 적용해 둔 항목
-            string tmp = Path.Combine(Path.GetTempPath(), "goptinow-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".json");
+            string tmp = Path.Combine(Path.GetTempPath(), "gamesup-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".json");
             Tweaks.UseBackupFile(tmp);
             try
             {
@@ -474,7 +477,7 @@ namespace GOptiNow
                 P(old != null && !old.Calm && old.Path == null && nw != null && nw.Calm && nw.Gpu && nw.NoFso && nw.Path == @"C:\Games\b.exe" && nw.Prio == "", "게임 프로필 저장 형식 (옛 형식 읽기 포함)");
 
                 // 1.1: 내보내기 → 읽기 (가져오기는 하지 않음)
-                string ex = Path.Combine(Path.GetTempPath(), "goptinow-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".gopti.json");
+                string ex = Path.Combine(Path.GetTempPath(), "gamesup-selftest-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".gopti.json");
                 try { Transfer.Export(ex); var b = Transfer.Read(ex); P(b.Profiles.Count == Game.Profiles.Count && b.Rules.Count == Procs.Rules.Count, I18n.F("설정 내보내기 → 다시 읽기 (프로필 {0}개 · 규칙 {1}개)", b.Profiles.Count, b.Rules.Count)); }
                 finally { try { File.Delete(ex); } catch { } }
 
